@@ -84,7 +84,7 @@ Edit `sdk_config.json` — change these values to match your environment:
 {
   "target_catalog": "<YOUR_CATALOG>",
   "target_schema": "specialty_insurance",
-  "domain_name": "specialty_insurance",
+  "domain_name": "<YOUR_DOMAIN>",
   "domain_context": "Specialty insurance broking analytics across Marine, Aviation, and Construction lines of business. Covers policy lifecycle, claims management, renewal pipeline, and exposure analysis for commercial and specialty risk. Key metrics include loss ratio, gross written premium (GWP), net written premium (NWP), combined ratio, reserve adequacy, ceded premium ratio, and renewal retention rate. Personas include underwriters, actuarial analysts, risk analytics leads, and placement brokers.",
   "source_tables": [
     "<YOUR_CATALOG>.specialty_insurance.policies",
@@ -96,7 +96,7 @@ Edit `sdk_config.json` — change these values to match your environment:
 }
 ```
 
-Replace `<YOUR_CATALOG>` with your target catalog name (e.g., `my_catalog_dev`).
+Replace `<YOUR_CATALOG>` with your target catalog name (e.g., `my_catalog_dev`) and `<YOUR_DOMAIN>` with the domain name used in your metastore (e.g., `mkgs_insurance`, the tag key of the matching Discover domain).
 
 #### Step 2: Generate the Synthetic Data
 
@@ -111,7 +111,7 @@ Open `notebooks/generate_synthetic_data` on serverless. Before running, find-and
 
 | Widget | Value |
 |---|---|
-| `domain_name` | `specialty_insurance` |
+| `domain_name` | `<YOUR_DOMAIN>` (same value as `sdk_config.json`, e.g., `mkgs_insurance`) |
 | `domain_context` | (paste from `sdk_config.json`) |
 | `target_catalog` | `<YOUR_CATALOG>` |
 | `target_schema` | `specialty_insurance` |

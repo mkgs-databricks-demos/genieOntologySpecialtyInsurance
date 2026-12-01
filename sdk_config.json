@@ -1,7 +1,7 @@
 {
   "target_catalog": "hls_fde_dev",
   "target_schema": "specialty_insurance",
-  "domain_name": "specialty_insurance",
+  "domain_name": "mkgs_insurance",
   "domain_context": "Specialty insurance broking analytics across Marine, Aviation, and Construction lines of business. Covers policy lifecycle, claims management, renewal pipeline, and exposure analysis for commercial and specialty risk. Key metrics include loss ratio, gross written premium (GWP), net written premium (NWP), combined ratio, reserve adequacy, ceded premium ratio, and renewal retention rate. Personas include underwriters, actuarial analysts, risk analytics leads, and placement brokers.",
   "source_tables": [
     "hls_fde_dev.specialty_insurance.policies",
@@ -9,5 +9,20 @@
     "hls_fde_dev.specialty_insurance.renewals",
     "hls_fde_dev.specialty_insurance.exposures"
   ],
-  "max_metric_views_per_agent": 50
+  "warehouse_id": "a9d5661ba5d1d6b5",
+  "max_metric_views_per_agent": 30,
+  "sdk_distribution": "wheel",
+  "pages_domain_id": "a85c5b1d-d636-496f-86f4-df97cb929cf8",
+  "skills": {
+    "catalog": "hls_fde_dev",
+    "schema": "dev_matthew_giglia_ontology_sdk",
+    "ids": [
+      "ontology_domain_research",
+      "ontology_context_extraction",
+      "ontology_deep_eda",
+      "ontology_mv_synthesis",
+      "ontology_agent_curation",
+      "ontology_tuning"
+    ]
+  }
 }
