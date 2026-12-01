@@ -4,7 +4,7 @@
 # -> no join here; policy dimensions (line of business) are not available on this view until
 # the policies grain is fixed upstream.
 version: 1.1
-comment: "Claim-grain incurred, paid, case reserve and IBNR metrics for specialty insurance claims. All amounts in USD; ratios are ratios of sums (fraction 0-1). incurred_amount is used as stored (it is not always paid + reserve)."
+comment: "Claim-grain incurred, paid, case reserve and IBNR metrics for specialty insurance claims. All amounts in USD; ratios are ratios of sums (fraction 0-1). incurred_amount is used as stored (it is not always paid + reserve). Combining with other views: Policy ID is the shared key across mv_mkgs_insurance_claims, mv_mkgs_insurance_exposure, mv_mkgs_insurance_premium and mv_mkgs_insurance_renewals, so they can be combined in SQL even though the views have no join between them. Book-level ratios (loss ratio = Incurred Loss / Gross Written Premium from mv_mkgs_insurance_premium): aggregate each view in its own CTE and CROSS JOIN the one-row results. Policy attributes (Line of Business, Sub Line, Broker Name, Carrier Name, Cedant Name, Country of Risk, Policy Status) exist only in mv_mkgs_insurance_premium: aggregate this view GROUP BY Policy ID, join on Policy ID to SELECT `Policy ID`, <attribute> FROM mv_mkgs_insurance_premium GROUP BY ALL, then SUM by the attribute; to filter only, use `Policy ID` IN (SELECT `Policy ID` FROM mv_mkgs_insurance_premium WHERE ... GROUP BY `Policy ID`). One Policy ID can carry more than one line of business."
 
 source: ${source_catalog}.${source_schema}.claims
 
@@ -14,7 +14,7 @@ dimensions:
     comment: "Unique claim identifier."
   - name: Policy ID
     expr: source.policy_id
-    comment: "Policy the claim is made against."
+    comment: "Policy the claim is made against. Shared key with mv_mkgs_insurance_premium, mv_mkgs_insurance_exposure and mv_mkgs_insurance_renewals: aggregate per Policy ID and join, or filter with Policy ID IN (subquery on the other view), to answer by policy attributes such as Line of Business or Broker Name."
   - name: Claim Status
     expr: source.claim_status
     comment: "Open, Closed, Reopened or Reserved. Closed claims carry zero case reserve."
@@ -54,13 +54,13 @@ dimensions:
     comment: "Month of the loss event."
   - name: Accident Year
     expr: YEAR(source.loss_date)
-    comment: "Accident year = calendar year of the loss date."
+    comment: "Accident year = calendar year of the loss date. For year-aligned comparisons with other views (for example loss ratio by year): aggregate this view by Accident Year in its own CTE and join on the year value to mv_mkgs_insurance_premium aggregated by Underwriting Year, with premium as the driving (left) side."
     synonyms:
       - loss year
       - AY
   - name: Notification Year
     expr: YEAR(source.notification_date)
-    comment: "Calendar year the claim was notified."
+    comment: "Calendar year the claim was notified. For year-aligned comparisons with other views: aggregate by Notification Year in its own CTE and join on the year value to the other view's per-year CTE, with mv_mkgs_insurance_premium Underwriting Year as the driving (left) side."
 
 measures:
   - name: Claim Count

@@ -4,7 +4,7 @@
 # -> no join here.
 # owner decision pending: renewal retention basis (all renewals vs decided renewals excluding Quoted); both exposed.
 version: 1.1
-comment: "Renewal pipeline metrics for specialty insurance: retention, premium change, premium-weighted rate and exposure change. Amounts in USD; ratios are ratios of sums (fraction 0-1). Bound is treated as the renewed outcome."
+comment: "Renewal pipeline metrics for specialty insurance: retention, premium change, premium-weighted rate and exposure change. Amounts in USD; ratios are ratios of sums (fraction 0-1). Bound is treated as the renewed outcome. Combining with other views: Policy ID is the shared key across mv_mkgs_insurance_claims, mv_mkgs_insurance_exposure, mv_mkgs_insurance_premium and mv_mkgs_insurance_renewals, so they can be combined in SQL even though the views have no join between them. Book-level ratios (for example Bound Renewal Premium / Gross Written Premium from mv_mkgs_insurance_premium): aggregate each view in its own CTE and CROSS JOIN the one-row results. Policy attributes (Line of Business, Sub Line, Broker Name, Carrier Name, Cedant Name, Country of Risk, Policy Status) exist only in mv_mkgs_insurance_premium: aggregate this view GROUP BY Policy ID, join on Policy ID to SELECT `Policy ID`, <attribute> FROM mv_mkgs_insurance_premium GROUP BY ALL, then SUM by the attribute; to filter only, use `Policy ID` IN (SELECT `Policy ID` FROM mv_mkgs_insurance_premium WHERE ... GROUP BY `Policy ID`). One Policy ID can carry more than one line of business."
 
 source: ${source_catalog}.${source_schema}.renewals
 
@@ -14,7 +14,7 @@ dimensions:
     comment: "Unique renewal identifier."
   - name: Policy ID
     expr: source.policy_id
-    comment: "Expiring policy being renewed."
+    comment: "Expiring policy being renewed. Shared key with mv_mkgs_insurance_premium, mv_mkgs_insurance_claims and mv_mkgs_insurance_exposure: aggregate per Policy ID and join, or filter with Policy ID IN (subquery on the other view), to answer by policy attributes or with claims losses."
   - name: Renewal Status
     expr: source.renewal_status
     comment: "Quoted, Bound, Declined or Lost to Competitor. Bound = renewed."
@@ -33,7 +33,7 @@ dimensions:
       - placement recommendation
   - name: Prior Three Year Loss Ratio Band
     expr: CASE WHEN source.loss_ratio_prior_3yr < 0.4 THEN 'Under 40%' WHEN source.loss_ratio_prior_3yr < 0.6 THEN '40-60%' ELSE '60% and over' END
-    comment: "Band of the expiring account's prior three-year loss ratio."
+    comment: "Band of the expiring account's prior three-year loss ratio. Exactly three values: 'Under 40%', '40-60%' and '60% and over'. Filter with equality on these values (for example 60% or more = '60% and over'), not ILIKE."
     synonyms:
       - loss history band
   - name: Renewal Date
@@ -47,7 +47,7 @@ dimensions:
     comment: "Month of the target renewal date."
   - name: Renewal Year
     expr: YEAR(source.renewal_date)
-    comment: "Calendar year of the target renewal date."
+    comment: "Calendar year of the target renewal date. For year-aligned comparisons with other views: aggregate by Renewal Year in its own CTE and join on the year value, with mv_mkgs_insurance_premium Underwriting Year as the driving (left) side."
 
 measures:
   - name: Renewal Count
@@ -112,7 +112,7 @@ measures:
       abbreviation: compact
   - name: Premium Renewal Retention Rate
     expr: MEASURE(`Bound Renewal Premium`) / NULLIF(MEASURE(`Expiring Premium`), 0)
-    comment: "Bound renewal premium divided by expiring premium of all renewals. Fraction (can exceed 1 with rate increases)."
+    comment: "Bound renewal premium divided by expiring premium of all renewals. Returned as a fraction (0.85 = 85%; can exceed 1 with rate increases) and displayed as a percentage by its format; when asked for a percentage, return the measure as is, do not multiply by 100."
     synonyms:
       - premium retention
       - renewed premium ratio

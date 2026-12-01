@@ -15,5 +15,29 @@
       "correct": 70,
       "n": 127
     }
+  },
+  {
+    "changes": [
+      "A1 step1 view+Policy ID comments (4 views): applied",
+      "A3 step1 year comments: applied",
+      "P1 step1 Policy Count comment: applied",
+      "R1 step1 band values comment: applied",
+      "R2 step4 format already percentage; step1 fraction comment added: applied",
+      "A2 step7 policy-grain join: not applied (deferred, needs owner dedupe rule)"
+    ],
+    "eval_run_id": "01f1ed90cd5f1ca3bed2dde8b7db95fc",
+    "holdout": {
+      "accuracy": 0.6666666666666666,
+      "correct": 26,
+      "n": 39
+    },
+    "iteration": 1,
+    "label": "tuning_plan_01",
+    "started_at": "2026-12-01T14:09:20+00:00",
+    "tuning": {
+      "accuracy": 0.6771653543307087,
+      "correct": 86,
+      "n": 127
+    }
   }
 ]

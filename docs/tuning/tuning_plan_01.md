@@ -1,5 +1,7 @@
 # Tuning Plan 01 (from the baseline)
 
+**Status: applied** in iteration 1 (session 12, build run 491547792738296). Metric view YAML registered by `register_metric_views` run `1112205014391753` (SUCCESS); eval run `01f1ed90cd5f1ca3bed2dde8b7db95fc`: tuning 86/127 = 67.7% (+12.6 pp), holdout 26/39 = 66.7%. Details: `docs/tuning/iterations/01.md`.
+
 Agent: `mkgs_insurance_agent` (dev space `01f1ed82fa39106e89b0b6ba3b66888c`). Baseline eval run `01f1ed8979871073995587bb4df5153c`, started 2026-12-01T13:16:35Z (build run 491547792738296 started 11:26:13Z).
 
 | split | correct / n | accuracy |
@@ -25,22 +27,22 @@ The ladder order is metric view first, UC semantics next, agent last. No agent i
 
 | # | step | change | question ids | expected effect | status | outcome |
 |---|---|---|---|---|---|---|
-| A1 | 1 | View `comment`, and `comment` on the `Policy ID` dimension: `Policy ID` is the shared key across the four views. To combine views, aggregate each view per `Policy ID` (or filter with `Policy ID IN (SELECT ... GROUP BY Policy ID)`), then join. One `Policy ID` can carry more than one line of business. | all Join issue ids below | Genie stops refusing cross-view questions | planned | |
-| A2 | 7 | Add a policy-grain dimension join (deduplicated one row per `Policy ID`, per `verified_cardinality`) to claims, exposure and renewals. It exposes `Line of Business`, `Sub Line`, `Broker Name`, `Carrier Name`, `Cedant Name`, `Country of Risk`, `Policy Status`, `Original Currency`. Do this only if A1 alone does not fix the refusals, because the many_to_many policy key needs a dedupe rule that the owner agrees to. | x-027, x-031, x-032, x-033, x-035, x-037, x-038, x-040, x-043, x-062, x-039, x-072, x-046, x-054 | single-view answers for by-policy-attribute questions | planned | |
-| A3 | 1 | `comment` on `Accident Year`, `Notification Year`, `Underwriting Year`, `Renewal Year`: year-aligned comparisons across views join on the year value, with premium as the driving side. | x-013, x-016, x-018, x-019, x-020, x-022 | year-aligned cross-view answers | planned | |
+| A1 | 1 | View `comment`, and `comment` on the `Policy ID` dimension: `Policy ID` is the shared key across the four views. To combine views, aggregate each view per `Policy ID` (or filter with `Policy ID IN (SELECT ... GROUP BY Policy ID)`), then join. One `Policy ID` can carry more than one line of business. | all Join issue ids below | Genie stops refusing cross-view questions | applied | Partly worked: 10 Join-issue ids fixed (x-003, x-015, x-033, x-037, x-056, x-057, x-059, x-067, x-074, x-075; year ids are under A3). 25 refusals remain; 20 cite the space text instruction that forbids combining views, which overrides the comments (see plan 02 G1) |
+| A2 | 7 | Add a policy-grain dimension join (deduplicated one row per `Policy ID`, per `verified_cardinality`) to claims, exposure and renewals. It exposes `Line of Business`, `Sub Line`, `Broker Name`, `Carrier Name`, `Cedant Name`, `Country of Risk`, `Policy Status`, `Original Currency`. Do this only if A1 alone does not fix the refusals, because the many_to_many policy key needs a dedupe rule that the owner agrees to. | x-027, x-031, x-032, x-033, x-035, x-037, x-038, x-040, x-043, x-062, x-039, x-072, x-046, x-054 | single-view answers for by-policy-attribute questions | not applied | Deferred: A1 alone is blocked by a contradicting agent instruction, so whether A2 is needed is not known yet; it still needs an owner-agreed dedupe rule. Carried to plan 02 as conditional |
+| A3 | 1 | `comment` on `Accident Year`, `Notification Year`, `Underwriting Year`, `Renewal Year`: year-aligned comparisons across views join on the year value, with premium as the driving side. | x-013, x-016, x-018, x-019, x-020, x-022 | year-aligned cross-view answers | applied | x-013, x-018, x-019, x-020 (and x-016) fixed; x-022 still failing (actual loss ratio mapped to prior 3-yr ratio); x-021 regressed (from SQL) |
 
 ### `mv_mkgs_insurance_premium`
 
 | # | step | change | question ids | expected effect | status | outcome |
 |---|---|---|---|---|---|---|
-| P1 | 1 | `comment` on `Policy Count`: all distinct policies on the books, any `Policy Status`. Filter only when the user names a status. | b-013 | no implied Active filter | planned | |
+| P1 | 1 | `comment` on `Policy Count`: all distinct policies on the books, any `Policy Status`. Filter only when the user names a status. | b-013 | no implied Active filter | applied | b-013 fixed |
 
 ### `mv_mkgs_insurance_renewals`
 
 | # | step | change | question ids | expected effect | status | outcome |
 |---|---|---|---|---|---|---|
-| R1 | 1 | `comment` on `Prior Three Year Loss Ratio Band` that lists its values (for example `60% and over`), so threshold questions use equality, not ILIKE. | b-040 | exact band filter | planned | |
-| R2 | 4 | `format` on `Premium Renewal Retention Rate` as a percentage, so Genie stops multiplying the ratio by 100. | b-033 | unit match | planned | |
+| R1 | 1 | `comment` on `Prior Three Year Loss Ratio Band` that lists its values (for example `60% and over`), so threshold questions use equality, not ILIKE. | b-040 | exact band filter | applied | b-040 fixed |
+| R2 | 4 | `format` on `Premium Renewal Retention Rate` as a percentage, so Genie stops multiplying the ratio by 100. | b-033 | unit match | applied | `format: percentage` was already set; a step-1 comment (return the fraction, do not multiply by 100) was added instead. b-033 still failing (still x100) |
 
 ## Failure classification (tuning split only, one category each)
 

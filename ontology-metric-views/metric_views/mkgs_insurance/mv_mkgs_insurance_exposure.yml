@@ -3,7 +3,7 @@
 # data_model_summary.md: exposures -> policies on policy_id verified_cardinality many_to_many
 # -> no join here; Premium to Sum Insured Rate needs that join and is not modeled until the policies grain is fixed.
 version: 1.1
-comment: "Insured exposure metrics for specialty insurance assets (vessels, aircraft, construction projects): sum insured, deductible and risk score. Amounts in USD."
+comment: "Insured exposure metrics for specialty insurance assets (vessels, aircraft, construction projects): sum insured, deductible and risk score. Amounts in USD. Combining with other views: Policy ID is the shared key across mv_mkgs_insurance_claims, mv_mkgs_insurance_exposure, mv_mkgs_insurance_premium and mv_mkgs_insurance_renewals, so they can be combined in SQL even though the views have no join between them. Book-level ratios (for example premium to sum insured = Gross Written Premium from mv_mkgs_insurance_premium / Total Sum Insured): aggregate each view in its own CTE and CROSS JOIN the one-row results. Policy attributes (Line of Business, Sub Line, Broker Name, Carrier Name, Cedant Name, Country of Risk, Policy Status) exist only in mv_mkgs_insurance_premium: aggregate this view GROUP BY Policy ID, join on Policy ID to SELECT `Policy ID`, <attribute> FROM mv_mkgs_insurance_premium GROUP BY ALL, then SUM by the attribute; to filter only, use `Policy ID` IN (SELECT `Policy ID` FROM mv_mkgs_insurance_premium WHERE ... GROUP BY `Policy ID`). One Policy ID can carry more than one line of business."
 
 source: ${source_catalog}.${source_schema}.exposures
 
@@ -13,7 +13,7 @@ dimensions:
     comment: "Unique exposure identifier."
   - name: Policy ID
     expr: source.policy_id
-    comment: "Policy covering the exposure."
+    comment: "Policy covering the exposure. Shared key with mv_mkgs_insurance_premium, mv_mkgs_insurance_claims and mv_mkgs_insurance_renewals: aggregate per Policy ID and join, or filter with Policy ID IN (subquery on the other view), to answer by policy attributes such as Line of Business or Carrier Name."
   - name: Asset Type
     expr: source.asset_type
     comment: "Type of insured asset (for example Container Ship, Business Jet, Bridge, Satellite)."

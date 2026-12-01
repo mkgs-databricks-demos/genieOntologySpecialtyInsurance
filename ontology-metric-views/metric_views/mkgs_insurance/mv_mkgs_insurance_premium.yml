@@ -4,14 +4,14 @@
 # policy counts use COUNT(DISTINCT policy_id). No joins: claims/exposures/renewals -> policies
 # are verified many_to_many, so loss ratio and premium-to-sum-insured KPIs are not modeled here.
 version: 1.1
-comment: "Written premium and reinsurance metrics for specialty insurance policies (Marine, Aviation, Construction). One source row per policies row; all amounts in USD. Ratios are ratios of sums (fraction 0-1)."
+comment: "Written premium and reinsurance metrics for specialty insurance policies (Marine, Aviation, Construction). One source row per policies row; all amounts in USD. Ratios are ratios of sums (fraction 0-1). Combining with other views: Policy ID is the shared key across mv_mkgs_insurance_claims, mv_mkgs_insurance_exposure, mv_mkgs_insurance_premium and mv_mkgs_insurance_renewals, so they can be combined in SQL even though the views have no join between them. This view holds the policy attributes (Line of Business, Sub Line, Broker Name, Carrier Name, Cedant Name, Country of Risk, Policy Status) for the other views. Book-level ratios (loss ratio = Incurred Loss from mv_mkgs_insurance_claims / Gross Written Premium): aggregate each view in its own CTE and CROSS JOIN the one-row results. To break claims, exposure or renewals measures down by a policy attribute: aggregate the other view GROUP BY Policy ID, join on Policy ID to SELECT `Policy ID`, <attribute> FROM mv_mkgs_insurance_premium GROUP BY ALL, then SUM by the attribute; to filter only, use `Policy ID` IN (SELECT `Policy ID` FROM mv_mkgs_insurance_premium WHERE ... GROUP BY `Policy ID`). One Policy ID can carry more than one line of business."
 
 source: ${source_catalog}.${source_schema}.policies
 
 dimensions:
   - name: Policy ID
     expr: source.policy_id
-    comment: "Policy identifier. Not unique in the source today (data quality flag); use Policy Count for distinct policies."
+    comment: "Policy identifier. Not unique in the source today (data quality flag); use Policy Count for distinct policies. Shared key with mv_mkgs_insurance_claims, mv_mkgs_insurance_exposure and mv_mkgs_insurance_renewals: SELECT `Policy ID`, <policy attribute> ... GROUP BY ALL here and join it to the other view aggregated per Policy ID, or use it in a Policy ID IN (...) filter on the other view."
   - name: Line of Business
     expr: source.line_of_business
     comment: "Specialty line: Marine, Aviation or Construction."
@@ -82,7 +82,7 @@ dimensions:
     comment: "Month of policy inception."
   - name: Underwriting Year
     expr: YEAR(source.inception_date)
-    comment: "Underwriting year = calendar year of policy inception."
+    comment: "Underwriting year = calendar year of policy inception. Driving side for year-aligned comparisons with other views (for example loss ratio by year): aggregate this view by Underwriting Year in its own CTE and LEFT JOIN the other view's per-year CTE (Accident Year or Notification Year in mv_mkgs_insurance_claims, Renewal Year in mv_mkgs_insurance_renewals) on the year value."
     synonyms:
       - year of account
       - UW year
@@ -90,7 +90,7 @@ dimensions:
 measures:
   - name: Policy Count
     expr: COUNT(DISTINCT source.policy_id)
-    comment: "Number of distinct policy identifiers."
+    comment: "Number of distinct policy identifiers on the books, in any Policy Status (Active, Expired or Cancelled). Do not filter by Policy Status unless the user names a status."
     synonyms:
       - number of policies
   - name: Policy Row Count
