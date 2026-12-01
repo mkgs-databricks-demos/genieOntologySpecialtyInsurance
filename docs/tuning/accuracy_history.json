@@ -83,5 +83,29 @@
       "correct": 103,
       "n": 127
     }
+  },
+  {
+    "changes": [
+      "P4 step1 Underwriting Year comment (FULL OUTER JOIN on year, COALESCE): applied; fixed x-021, regressed x-013/014/015/016/018/019/020/022 (claims vs premium now adds 2026)",
+      "P4r step1 Renewal Year comment (same FULL OUTER JOIN wording): applied",
+      "P5 step1 Gross Written Premium comment (per-attribute denominator over all policies): applied; fixed x-028, x-062 still failing",
+      "R7 step1 Bound Renewal Premium comment (share of GWP as fraction, no x100): applied; fixed x-010",
+      "R8 step1 Risk Adjusted Rate Change comment (premium-weighted re-aggregation): applied; x-042 still failing",
+      "G2 step9 agent instruction: not applied (b-033 mid-iteration probe passed)"
+    ],
+    "eval_run_id": "01f1eda7328b18a69a4e4a26e1f11d9e",
+    "holdout": {
+      "accuracy": 0.717948717948718,
+      "correct": 28,
+      "n": 39
+    },
+    "iteration": 4,
+    "label": "tuning_plan_04",
+    "started_at": "2026-12-01T16:49:38.787029+00:00",
+    "tuning": {
+      "accuracy": 0.7795275590551181,
+      "correct": 99,
+      "n": 127
+    }
   }
 ]

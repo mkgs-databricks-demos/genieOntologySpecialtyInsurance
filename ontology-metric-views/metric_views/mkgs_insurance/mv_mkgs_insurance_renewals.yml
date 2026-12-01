@@ -47,7 +47,7 @@ dimensions:
     comment: "Month of the target renewal date."
   - name: Renewal Year
     expr: YEAR(source.renewal_date)
-    comment: "Calendar year of the target renewal date. For year-aligned comparisons with other views: aggregate by Renewal Year in its own CTE and join on the year value, with mv_mkgs_insurance_premium Underwriting Year as the driving (left) side."
+    comment: "Calendar year of the target renewal date. For year-aligned comparisons with another view: aggregate each view by its own year (Renewal Year here, Underwriting Year in mv_mkgs_insurance_premium) in its own CTE, then FULL OUTER JOIN the two CTEs ON the year value and return COALESCE of the two years as the year, so a year present in either view is kept (the other view's measures are then NULL). Do not use INNER JOIN or LEFT JOIN for year alignment."
 
 measures:
   - name: Renewal Count
@@ -103,7 +103,7 @@ measures:
       abbreviation: compact
   - name: Bound Renewal Premium
     expr: SUM(source.quoted_gwp) FILTER (WHERE source.renewal_status = 'Bound')
-    comment: "Quoted renewal GWP in USD on Bound renewals. For its share of written premium (renewed premium as a share of GWP), divide by Gross Written Premium from mv_mkgs_insurance_premium: aggregate each view in its own one-row CTE and CROSS JOIN them. Premium Renewal Retention Rate is a different ratio: bound renewal premium over expiring premium, not over written premium."
+    comment: "Quoted renewal GWP in USD on Bound renewals. For its share of written premium (renewed premium as a share of GWP), divide by Gross Written Premium from mv_mkgs_insurance_premium: aggregate each view in its own one-row CTE and CROSS JOIN them. Premium Renewal Retention Rate is a different ratio: bound renewal premium over expiring premium, not over written premium. Its share of written premium is returned as a fraction (0.33 = 33%); do not multiply by 100, even when the user asks for a percentage or a share."
     synonyms:
       - renewed premium
     format:
@@ -128,7 +128,7 @@ measures:
       type: percentage
   - name: Risk Adjusted Rate Change
     expr: SUM(source.rate_change_pct * source.prior_gwp) / NULLIF(SUM(source.prior_gwp), 0) / 100
-    comment: "Expiring-premium-weighted average of rate_change_pct, converted from percentage points to a fraction (0.05 = +5%). Assumes rate_change_pct is already risk adjusted."
+    comment: "Expiring-premium-weighted average of rate_change_pct, converted from percentage points to a fraction (0.05 = +5%). Assumes rate_change_pct is already risk adjusted. When re-aggregating it after a per-Policy ID join to another view (for example by Sub Line), weight by Expiring Premium: return Expiring Premium per Policy ID too and compute SUM(rate * expiring premium) / SUM(expiring premium); never AVG the per-policy rates. Same rule for Exposure Change."
     synonyms:
       - RARC
       - rate change
