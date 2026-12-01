@@ -1,0 +1,927 @@
+# Cross-view benchmark questions (session 10c, wave 6). Every question needs two or more metric views.
+# expected_sql checked read-only on the SQL warehouse 2026-12-01: all statements SUCCEEDED (see cross_view_notes.md).
+# Fact views only share Policy ID (many_to_many to policies), so each view is aggregated before it is combined.
+questions:
+- id: x-001
+  question: "What is our overall loss ratio across the whole book, incurred losses against gross written premium?"
+  expected_sql: |
+    WITH c AS (SELECT MEASURE(`Incurred Loss`) AS incurred_loss FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims),
+    p AS (SELECT MEASURE(`Gross Written Premium`) AS gwp FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium)
+    SELECT c.incurred_loss, p.gwp, c.incurred_loss / NULLIF(p.gwp, 0) AS loss_ratio FROM c CROSS JOIN p
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_claims", "view:mv_mkgs_insurance_premium", "measure:Incurred Loss", "measure:Gross Written Premium", "kpi:loss_ratio"]
+- id: x-002
+  question: "Including IBNR, what share of gross premium have we lost to claims overall?"
+  expected_sql: |
+    WITH c AS (SELECT MEASURE(`Ultimate Loss`) AS ultimate_loss FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims),
+    p AS (SELECT MEASURE(`Gross Written Premium`) AS gwp FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium)
+    SELECT c.ultimate_loss, p.gwp, c.ultimate_loss / NULLIF(p.gwp, 0) AS ultimate_loss_ratio FROM c CROSS JOIN p
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_claims", "view:mv_mkgs_insurance_premium", "measure:Ultimate Loss", "measure:Gross Written Premium", "kpi:loss_ratio"]
+- id: x-003
+  question: "What is the net loss ratio, incurred losses over net written premium, for the portfolio?"
+  expected_sql: |
+    WITH c AS (SELECT MEASURE(`Incurred Loss`) AS incurred_loss FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims),
+    p AS (SELECT MEASURE(`Net Written Premium`) AS nwp FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium)
+    SELECT c.incurred_loss, p.nwp, c.incurred_loss / NULLIF(p.nwp, 0) AS net_loss_ratio FROM c CROSS JOIN p
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_claims", "view:mv_mkgs_insurance_premium", "measure:Incurred Loss", "measure:Net Written Premium", "kpi:loss_ratio"]
+- id: x-004
+  question: "How much have we actually paid out in claims as a percentage of gross written premium?"
+  expected_sql: |
+    WITH c AS (SELECT MEASURE(`Paid Loss`) AS paid_loss FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims),
+    p AS (SELECT MEASURE(`Gross Written Premium`) AS gwp FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium)
+    SELECT c.paid_loss, p.gwp, c.paid_loss / NULLIF(p.gwp, 0) AS paid_loss_ratio FROM c CROSS JOIN p
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_claims", "view:mv_mkgs_insurance_premium", "measure:Paid Loss", "measure:Gross Written Premium", "kpi:loss_ratio"]
+- id: x-005
+  question: "What are total case reserves plus IBNR compared with net written premium?"
+  expected_sql: |
+    WITH c AS (SELECT MEASURE(`Case Reserve`) AS case_reserve, MEASURE(`IBNR`) AS ibnr FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims),
+    p AS (SELECT MEASURE(`Net Written Premium`) AS nwp FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium)
+    SELECT c.case_reserve, c.ibnr, p.nwp, (c.case_reserve + c.ibnr) / NULLIF(p.nwp, 0) AS reserves_to_nwp FROM c CROSS JOIN p
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_claims", "view:mv_mkgs_insurance_premium", "measure:Case Reserve", "measure:IBNR", "measure:Net Written Premium", "kpi:reserve_adequacy"]
+- id: x-006
+  question: "What is the premium rate on line, gross written premium divided by total sum insured, for the whole book?"
+  expected_sql: |
+    WITH p AS (SELECT MEASURE(`Gross Written Premium`) AS gwp FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium),
+    e AS (SELECT MEASURE(`Total Sum Insured`) AS tsi FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure)
+    SELECT p.gwp, e.tsi, p.gwp / NULLIF(e.tsi, 0) AS premium_to_sum_insured_rate FROM p CROSS JOIN e
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_premium", "view:mv_mkgs_insurance_exposure", "measure:Gross Written Premium", "measure:Total Sum Insured", "kpi:premium_to_sum_insured_rate"]
+- id: x-007
+  question: "How many claims do we see per insured asset across the portfolio?"
+  expected_sql: |
+    WITH c AS (SELECT MEASURE(`Claim Count`) AS claims FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims),
+    e AS (SELECT MEASURE(`Exposure Count`) AS exposures FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure)
+    SELECT c.claims, e.exposures, c.claims / NULLIF(e.exposures, 0) AS claims_per_exposure FROM c CROSS JOIN e
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_claims", "view:mv_mkgs_insurance_exposure", "measure:Claim Count", "measure:Exposure Count", "kpi:claim_frequency"]
+- id: x-008
+  question: "What is the loss cost per dollar of insured value, incurred loss over total sum insured?"
+  expected_sql: |
+    WITH c AS (SELECT MEASURE(`Incurred Loss`) AS incurred_loss FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims),
+    e AS (SELECT MEASURE(`Total Sum Insured`) AS tsi FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure)
+    SELECT c.incurred_loss, e.tsi, c.incurred_loss / NULLIF(e.tsi, 0) AS loss_cost_rate FROM c CROSS JOIN e
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_claims", "view:mv_mkgs_insurance_exposure", "measure:Incurred Loss", "measure:Total Sum Insured", "kpi:loss_cost"]
+- id: x-009
+  question: "How does the expiring premium in the renewal pipeline compare with total gross written premium?"
+  expected_sql: |
+    WITH r AS (SELECT MEASURE(`Expiring Premium`) AS expiring_premium, MEASURE(`Quoted Renewal Premium`) AS quoted_premium FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals),
+    p AS (SELECT MEASURE(`Gross Written Premium`) AS gwp FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium)
+    SELECT r.expiring_premium, r.quoted_premium, p.gwp, r.expiring_premium / NULLIF(p.gwp, 0) AS expiring_share_of_gwp FROM r CROSS JOIN p
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_renewals", "view:mv_mkgs_insurance_premium", "measure:Expiring Premium", "measure:Quoted Renewal Premium", "measure:Gross Written Premium", "persona:placement_broker"]
+- id: x-010
+  question: "What share of written premium has already been secured through bound renewals?"
+  expected_sql: |
+    WITH r AS (SELECT MEASURE(`Bound Renewal Premium`) AS bound_premium FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals),
+    p AS (SELECT MEASURE(`Gross Written Premium`) AS gwp FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium)
+    SELECT r.bound_premium, p.gwp, r.bound_premium / NULLIF(p.gwp, 0) AS bound_share_of_gwp FROM r CROSS JOIN p
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_renewals", "view:mv_mkgs_insurance_premium", "measure:Bound Renewal Premium", "measure:Gross Written Premium"]
+- id: x-011
+  question: "Give me a one-line portfolio snapshot: number of policies, insured assets, claims and renewals."
+  expected_sql: |
+    SELECT
+      (SELECT MEASURE(`Policy Count`) FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium) AS policies,
+      (SELECT MEASURE(`Exposure Count`) FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure) AS exposures,
+      (SELECT MEASURE(`Claim Count`) FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims) AS claims,
+      (SELECT MEASURE(`Renewal Count`) FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals) AS renewals
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_premium", "view:mv_mkgs_insurance_exposure", "view:mv_mkgs_insurance_claims", "view:mv_mkgs_insurance_renewals", "measure:Policy Count", "measure:Exposure Count", "measure:Claim Count", "measure:Renewal Count"]
+- id: x-012
+  question: "How many of our distinct policies have had a claim, and how many have insured exposures on record?"
+  expected_sql: |
+    SELECT
+      (SELECT MEASURE(`Policy Count`) FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium) AS policies,
+      (SELECT MEASURE(`Claimed Policy Count`) FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims) AS policies_with_claims,
+      (SELECT MEASURE(`Insured Policy Count`) FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure) AS policies_with_exposures
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_premium", "view:mv_mkgs_insurance_claims", "view:mv_mkgs_insurance_exposure", "measure:Policy Count", "measure:Claimed Policy Count", "measure:Insured Policy Count"]
+- id: x-013
+  question: "Show the loss ratio by year, matching accident year to underwriting year."
+  expected_sql: |
+    WITH c AS (SELECT `Accident Year` AS yr, MEASURE(`Incurred Loss`) AS incurred_loss FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY ALL),
+    p AS (SELECT `Underwriting Year` AS yr, MEASURE(`Gross Written Premium`) AS gwp FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL)
+    SELECT p.yr AS year, c.incurred_loss, p.gwp, c.incurred_loss / NULLIF(p.gwp, 0) AS loss_ratio
+    FROM p LEFT JOIN c ON p.yr = c.yr
+    ORDER BY year
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_claims", "view:mv_mkgs_insurance_premium", "measure:Incurred Loss", "measure:Gross Written Premium", "dimension:Accident Year", "dimension:Underwriting Year", "kpi:loss_ratio"]
+- id: x-014
+  question: "How has claim frequency per policy moved year over year?"
+  expected_sql: |
+    WITH c AS (SELECT `Accident Year` AS yr, MEASURE(`Claim Count`) AS claims FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY ALL),
+    p AS (SELECT `Underwriting Year` AS yr, MEASURE(`Policy Count`) AS policies FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL)
+    SELECT p.yr AS year, c.claims, p.policies, c.claims / NULLIF(p.policies, 0) AS claims_per_policy
+    FROM p LEFT JOIN c ON p.yr = c.yr
+    ORDER BY year
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_claims", "view:mv_mkgs_insurance_premium", "measure:Claim Count", "measure:Policy Count", "dimension:Accident Year", "dimension:Underwriting Year", "kpi:claim_frequency"]
+- id: x-015
+  question: "Trend the ultimate loss ratio including IBNR against net premium by year."
+  expected_sql: |
+    WITH c AS (SELECT `Accident Year` AS yr, MEASURE(`Ultimate Loss`) AS ultimate_loss FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY ALL),
+    p AS (SELECT `Underwriting Year` AS yr, MEASURE(`Net Written Premium`) AS nwp FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL)
+    SELECT p.yr AS year, c.ultimate_loss, p.nwp, c.ultimate_loss / NULLIF(p.nwp, 0) AS ultimate_net_loss_ratio
+    FROM p LEFT JOIN c ON p.yr = c.yr
+    ORDER BY year
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_claims", "view:mv_mkgs_insurance_premium", "measure:Ultimate Loss", "measure:Net Written Premium", "dimension:Accident Year", "dimension:Underwriting Year"]
+- id: x-016
+  question: "For each year, what were paid losses compared with gross premium written that year?"
+  expected_sql: |
+    WITH c AS (SELECT `Accident Year` AS yr, MEASURE(`Paid Loss`) AS paid_loss FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY ALL),
+    p AS (SELECT `Underwriting Year` AS yr, MEASURE(`Gross Written Premium`) AS gwp FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL)
+    SELECT p.yr AS year, c.paid_loss, p.gwp, c.paid_loss / NULLIF(p.gwp, 0) AS paid_loss_ratio
+    FROM p LEFT JOIN c ON p.yr = c.yr
+    ORDER BY year
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_claims", "view:mv_mkgs_insurance_premium", "measure:Paid Loss", "measure:Gross Written Premium", "dimension:Accident Year", "dimension:Underwriting Year"]
+- id: x-017
+  question: "By year, how do outstanding case reserves and IBNR stack up against ceded premium?"
+  expected_sql: |
+    WITH c AS (SELECT `Accident Year` AS yr, MEASURE(`Case Reserve`) AS case_reserve, MEASURE(`IBNR`) AS ibnr FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY ALL),
+    p AS (SELECT `Underwriting Year` AS yr, MEASURE(`Ceded Premium`) AS ceded_premium FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL)
+    SELECT p.yr AS year, c.case_reserve, c.ibnr, p.ceded_premium
+    FROM p LEFT JOIN c ON p.yr = c.yr
+    ORDER BY year
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_claims", "view:mv_mkgs_insurance_premium", "measure:Case Reserve", "measure:IBNR", "measure:Ceded Premium", "dimension:Accident Year", "dimension:Underwriting Year"]
+- id: x-018
+  question: "Compare average claim cost with average premium per policy for each year."
+  expected_sql: |
+    WITH c AS (SELECT `Accident Year` AS yr, MEASURE(`Claim Severity`) AS claim_severity FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY ALL),
+    p AS (SELECT `Underwriting Year` AS yr, MEASURE(`Average Gross Written Premium per Policy`) AS avg_gwp_per_policy FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL)
+    SELECT p.yr AS year, c.claim_severity, p.avg_gwp_per_policy
+    FROM p LEFT JOIN c ON p.yr = c.yr
+    ORDER BY year
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_claims", "view:mv_mkgs_insurance_premium", "measure:Claim Severity", "measure:Average Gross Written Premium per Policy", "dimension:Accident Year", "dimension:Underwriting Year"]
+- id: x-019
+  question: "How many open claims were notified each year versus policies written that year?"
+  expected_sql: |
+    WITH c AS (SELECT `Notification Year` AS yr, MEASURE(`Open Claim Count`) AS open_claims FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY ALL),
+    p AS (SELECT `Underwriting Year` AS yr, MEASURE(`Policy Count`) AS policies FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL)
+    SELECT p.yr AS year, c.open_claims, p.policies
+    FROM p LEFT JOIN c ON p.yr = c.yr
+    ORDER BY year
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_claims", "view:mv_mkgs_insurance_premium", "measure:Open Claim Count", "measure:Policy Count", "dimension:Notification Year", "dimension:Underwriting Year"]
+- id: x-020
+  question: "By underwriting year, what is gross written premium alongside the number of claims reported that year and their average reporting delay?"
+  expected_sql: |
+    WITH c AS (SELECT `Notification Year` AS yr, MEASURE(`Claim Count`) AS claims, MEASURE(`Average Reporting Lag Days`) AS avg_reporting_lag_days FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY ALL),
+    p AS (SELECT `Underwriting Year` AS yr, MEASURE(`Gross Written Premium`) AS gwp FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL)
+    SELECT p.yr AS year, p.gwp, c.claims, c.avg_reporting_lag_days
+    FROM p LEFT JOIN c ON p.yr = c.yr
+    ORDER BY year
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_claims", "view:mv_mkgs_insurance_premium", "measure:Claim Count", "measure:Average Reporting Lag Days", "measure:Gross Written Premium", "dimension:Notification Year", "dimension:Underwriting Year"]
+- id: x-021
+  question: "Show gross written premium by underwriting year next to renewals bound and the renewal retention rate in the same renewal year."
+  expected_sql: |
+    WITH p AS (SELECT `Underwriting Year` AS yr, MEASURE(`Gross Written Premium`) AS gwp FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL),
+    r AS (SELECT `Renewal Year` AS yr, MEASURE(`Bound Renewal Count`) AS bound_renewals, MEASURE(`Renewal Retention Rate (All Renewals)`) AS retention_rate FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals GROUP BY ALL)
+    SELECT COALESCE(p.yr, r.yr) AS year, p.gwp, r.bound_renewals, r.retention_rate
+    FROM p FULL OUTER JOIN r ON p.yr = r.yr
+    ORDER BY year
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_premium", "view:mv_mkgs_insurance_renewals", "measure:Gross Written Premium", "measure:Bound Renewal Count", "measure:Renewal Retention Rate (All Renewals)", "dimension:Underwriting Year", "dimension:Renewal Year", "kpi:renewal_retention_rate"]
+- id: x-022
+  question: "Year by year, how does the risk adjusted rate change at renewal compare with the actual loss ratio?"
+  expected_sql: |
+    WITH p AS (SELECT `Underwriting Year` AS yr, MEASURE(`Gross Written Premium`) AS gwp FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL),
+    c AS (SELECT `Accident Year` AS yr, MEASURE(`Incurred Loss`) AS incurred_loss FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY ALL),
+    r AS (SELECT `Renewal Year` AS yr, MEASURE(`Risk Adjusted Rate Change`) AS rarc FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals GROUP BY ALL)
+    SELECT p.yr AS year, r.rarc, c.incurred_loss / NULLIF(p.gwp, 0) AS loss_ratio
+    FROM p LEFT JOIN c ON p.yr = c.yr LEFT JOIN r ON p.yr = r.yr
+    ORDER BY year
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_premium", "view:mv_mkgs_insurance_claims", "view:mv_mkgs_insurance_renewals", "measure:Gross Written Premium", "measure:Incurred Loss", "measure:Risk Adjusted Rate Change", "dimension:Underwriting Year", "dimension:Accident Year", "dimension:Renewal Year", "kpi:loss_ratio"]
+- id: x-023
+  question: "By month, compare policies incepting with claims occurring."
+  expected_sql: |
+    WITH p AS (SELECT `Inception Month` AS mth, MEASURE(`Policy Row Count`) AS policy_rows FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL),
+    c AS (SELECT `Loss Month` AS mth, MEASURE(`Claim Count`) AS claims FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY ALL)
+    SELECT COALESCE(p.mth, c.mth) AS month, p.policy_rows, c.claims
+    FROM p FULL OUTER JOIN c ON p.mth = c.mth
+    ORDER BY month
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_premium", "view:mv_mkgs_insurance_claims", "measure:Policy Row Count", "measure:Claim Count", "dimension:Inception Month", "dimension:Loss Month"]
+- id: x-024
+  question: "For each month, how many renewals came due and how many claims were notified?"
+  expected_sql: |
+    WITH r AS (SELECT `Renewal Month` AS mth, MEASURE(`Renewal Count`) AS renewals FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals GROUP BY ALL),
+    c AS (SELECT DATE_TRUNC('MONTH', `Notification Date`) AS mth, MEASURE(`Claim Count`) AS claims FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY ALL)
+    SELECT COALESCE(r.mth, c.mth) AS month, r.renewals, c.claims
+    FROM r FULL OUTER JOIN c ON r.mth = c.mth
+    ORDER BY month
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_renewals", "view:mv_mkgs_insurance_claims", "measure:Renewal Count", "measure:Claim Count", "dimension:Renewal Month", "dimension:Notification Date"]
+- id: x-025
+  question: "What is the loss ratio for each line of business?"
+  expected_sql: |
+    WITH f AS (
+      SELECT `Policy ID` AS policy_id, MEASURE(`Incurred Loss`) AS incurred_loss
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims
+      GROUP BY ALL
+    ),
+    pm AS (
+      SELECT `Policy ID` AS policy_id, `Line of Business` AS line_of_business
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+      GROUP BY ALL
+    ),
+    pr AS (
+      SELECT `Line of Business` AS line_of_business, MEASURE(`Gross Written Premium`) AS gwp
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+      GROUP BY ALL
+    )
+    SELECT pm.line_of_business, SUM(f.incurred_loss) AS incurred_loss, pr.gwp, SUM(f.incurred_loss) / NULLIF(pr.gwp, 0) AS loss_ratio
+    FROM f JOIN pm ON f.policy_id = pm.policy_id
+    JOIN pr ON pm.line_of_business = pr.line_of_business
+    GROUP BY pm.line_of_business, pr.gwp
+    ORDER BY loss_ratio DESC
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_claims", "view:mv_mkgs_insurance_premium", "measure:Incurred Loss", "measure:Gross Written Premium", "dimension:Policy ID", "dimension:Line of Business", "kpi:loss_ratio"]
+- id: x-026
+  question: "Which sub-classes are running the worst loss ratio?"
+  expected_sql: |
+    WITH f AS (
+      SELECT `Policy ID` AS policy_id, MEASURE(`Incurred Loss`) AS incurred_loss
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims
+      GROUP BY ALL
+    ),
+    pm AS (
+      SELECT `Policy ID` AS policy_id, `Sub Line` AS sub_line
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+      GROUP BY ALL
+    ),
+    pr AS (
+      SELECT `Sub Line` AS sub_line, MEASURE(`Gross Written Premium`) AS gwp
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+      GROUP BY ALL
+    )
+    SELECT pm.sub_line, SUM(f.incurred_loss) AS incurred_loss, pr.gwp, SUM(f.incurred_loss) / NULLIF(pr.gwp, 0) AS loss_ratio
+    FROM f JOIN pm ON f.policy_id = pm.policy_id
+    JOIN pr ON pm.sub_line = pr.sub_line
+    GROUP BY pm.sub_line, pr.gwp
+    ORDER BY loss_ratio DESC
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_claims", "view:mv_mkgs_insurance_premium", "measure:Incurred Loss", "measure:Gross Written Premium", "dimension:Policy ID", "dimension:Sub Line", "kpi:loss_ratio"]
+- id: x-027
+  question: "Rank placing brokers by loss ratio on the business they placed."
+  expected_sql: |
+    WITH f AS (
+      SELECT `Policy ID` AS policy_id, MEASURE(`Incurred Loss`) AS incurred_loss
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims
+      GROUP BY ALL
+    ),
+    pm AS (
+      SELECT `Policy ID` AS policy_id, `Broker Name` AS broker_name
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+      GROUP BY ALL
+    ),
+    pr AS (
+      SELECT `Broker Name` AS broker_name, MEASURE(`Gross Written Premium`) AS gwp
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+      GROUP BY ALL
+    )
+    SELECT pm.broker_name, SUM(f.incurred_loss) AS incurred_loss, pr.gwp, SUM(f.incurred_loss) / NULLIF(pr.gwp, 0) AS loss_ratio
+    FROM f JOIN pm ON f.policy_id = pm.policy_id
+    JOIN pr ON pm.broker_name = pr.broker_name
+    GROUP BY pm.broker_name, pr.gwp
+    ORDER BY loss_ratio DESC
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_claims", "view:mv_mkgs_insurance_premium", "measure:Incurred Loss", "measure:Gross Written Premium", "dimension:Policy ID", "dimension:Broker Name", "kpi:loss_ratio", "persona:placement_broker"]
+- id: x-028
+  question: "Which lead markets have the highest incurred losses relative to the premium they wrote?"
+  expected_sql: |
+    WITH f AS (
+      SELECT `Policy ID` AS policy_id, MEASURE(`Incurred Loss`) AS incurred_loss
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims
+      GROUP BY ALL
+    ),
+    pm AS (
+      SELECT `Policy ID` AS policy_id, `Carrier Name` AS carrier_name
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+      GROUP BY ALL
+    ),
+    pr AS (
+      SELECT `Carrier Name` AS carrier_name, MEASURE(`Gross Written Premium`) AS gwp
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+      GROUP BY ALL
+    )
+    SELECT pm.carrier_name, SUM(f.incurred_loss) AS incurred_loss, pr.gwp, SUM(f.incurred_loss) / NULLIF(pr.gwp, 0) AS loss_ratio
+    FROM f JOIN pm ON f.policy_id = pm.policy_id
+    JOIN pr ON pm.carrier_name = pr.carrier_name
+    GROUP BY pm.carrier_name, pr.gwp
+    ORDER BY loss_ratio DESC
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_claims", "view:mv_mkgs_insurance_premium", "measure:Incurred Loss", "measure:Gross Written Premium", "dimension:Policy ID", "dimension:Carrier Name", "kpi:loss_ratio"]
+- id: x-029
+  question: "Show the ultimate loss ratio, with IBNR, by country of risk."
+  expected_sql: |
+    WITH f AS (
+      SELECT `Policy ID` AS policy_id, MEASURE(`Ultimate Loss`) AS ultimate_loss
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims
+      GROUP BY ALL
+    ),
+    pm AS (
+      SELECT `Policy ID` AS policy_id, `Country of Risk` AS country_of_risk
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+      GROUP BY ALL
+    ),
+    pr AS (
+      SELECT `Country of Risk` AS country_of_risk, MEASURE(`Gross Written Premium`) AS gwp
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+      GROUP BY ALL
+    )
+    SELECT pm.country_of_risk, SUM(f.ultimate_loss) AS ultimate_loss, pr.gwp, SUM(f.ultimate_loss) / NULLIF(pr.gwp, 0) AS ultimate_loss_ratio
+    FROM f JOIN pm ON f.policy_id = pm.policy_id
+    JOIN pr ON pm.country_of_risk = pr.country_of_risk
+    GROUP BY pm.country_of_risk, pr.gwp
+    ORDER BY ultimate_loss_ratio DESC
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_claims", "view:mv_mkgs_insurance_premium", "measure:Ultimate Loss", "measure:Gross Written Premium", "dimension:Policy ID", "dimension:Country of Risk"]
+- id: x-030
+  question: "How many claims per policy does each line of business generate?"
+  expected_sql: |
+    WITH f AS (
+      SELECT `Policy ID` AS policy_id, MEASURE(`Claim Count`) AS claims
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims
+      GROUP BY ALL
+    ),
+    pm AS (
+      SELECT `Policy ID` AS policy_id, `Line of Business` AS line_of_business
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+      GROUP BY ALL
+    ),
+    pr AS (
+      SELECT `Line of Business` AS line_of_business, MEASURE(`Policy Count`) AS policies
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+      GROUP BY ALL
+    )
+    SELECT pm.line_of_business, SUM(f.claims) AS claims, pr.policies, SUM(f.claims) / NULLIF(pr.policies, 0) AS claims_per_policy
+    FROM f JOIN pm ON f.policy_id = pm.policy_id
+    JOIN pr ON pm.line_of_business = pr.line_of_business
+    GROUP BY pm.line_of_business, pr.policies
+    ORDER BY claims_per_policy DESC
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_claims", "view:mv_mkgs_insurance_premium", "measure:Claim Count", "measure:Policy Count", "dimension:Policy ID", "dimension:Line of Business", "kpi:claim_frequency"]
+- id: x-031
+  question: "Break down case reserves and IBNR by line of business."
+  expected_sql: |
+    WITH f AS (
+      SELECT `Policy ID` AS policy_id, MEASURE(`Case Reserve`) AS case_reserve, MEASURE(`IBNR`) AS ibnr
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims
+      GROUP BY ALL
+    ),
+    pm AS (
+      SELECT `Policy ID` AS policy_id, `Line of Business` AS line_of_business
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+      GROUP BY ALL
+    )
+    SELECT pm.line_of_business, SUM(f.case_reserve) AS case_reserve, SUM(f.ibnr) AS ibnr, SUM(f.ibnr) / NULLIF(SUM(f.case_reserve), 0) AS ibnr_to_case_reserve
+    FROM f JOIN pm ON f.policy_id = pm.policy_id
+    GROUP BY pm.line_of_business
+    ORDER BY line_of_business
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_claims", "view:mv_mkgs_insurance_premium", "measure:Case Reserve", "measure:IBNR", "dimension:Policy ID", "dimension:Line of Business", "kpi:reserve_adequacy"]
+- id: x-032
+  question: "What is the average time to report a claim for each line of business?"
+  expected_sql: |
+    WITH f AS (
+      SELECT `Policy ID` AS policy_id, MEASURE(`Claim Count`) AS claims, MEASURE(`Average Reporting Lag Days`) AS lag
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims
+      GROUP BY ALL
+    ),
+    pm AS (
+      SELECT `Policy ID` AS policy_id, `Line of Business` AS line_of_business
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+      GROUP BY ALL
+    )
+    SELECT pm.line_of_business, SUM(f.claims) AS claims, SUM(f.lag * f.claims) / NULLIF(SUM(f.claims), 0) AS avg_reporting_lag_days
+    FROM f JOIN pm ON f.policy_id = pm.policy_id
+    GROUP BY pm.line_of_business
+    ORDER BY avg_reporting_lag_days DESC
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_claims", "view:mv_mkgs_insurance_premium", "measure:Claim Count", "measure:Average Reporting Lag Days", "dimension:Policy ID", "dimension:Line of Business"]
+- id: x-033
+  question: "How much of the incurred loss has been paid so far in each specialty line?"
+  expected_sql: |
+    WITH f AS (
+      SELECT `Policy ID` AS policy_id, MEASURE(`Paid Loss`) AS paid_loss, MEASURE(`Incurred Loss`) AS incurred_loss
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims
+      GROUP BY ALL
+    ),
+    pm AS (
+      SELECT `Policy ID` AS policy_id, `Line of Business` AS line_of_business
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+      GROUP BY ALL
+    )
+    SELECT pm.line_of_business, SUM(f.paid_loss) AS paid_loss, SUM(f.incurred_loss) AS incurred_loss, SUM(f.paid_loss) / NULLIF(SUM(f.incurred_loss), 0) AS paid_to_incurred
+    FROM f JOIN pm ON f.policy_id = pm.policy_id
+    GROUP BY pm.line_of_business
+    ORDER BY line_of_business
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_claims", "view:mv_mkgs_insurance_premium", "measure:Paid Loss", "measure:Incurred Loss", "dimension:Policy ID", "dimension:Line of Business"]
+- id: x-034
+  question: "What is the premium rate on line, GWP over sum insured, for each line of business?"
+  expected_sql: |
+    WITH f AS (
+      SELECT `Policy ID` AS policy_id, MEASURE(`Total Sum Insured`) AS tsi
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure
+      GROUP BY ALL
+    ),
+    pm AS (
+      SELECT `Policy ID` AS policy_id, `Line of Business` AS line_of_business
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+      GROUP BY ALL
+    ),
+    pr AS (
+      SELECT `Line of Business` AS line_of_business, MEASURE(`Gross Written Premium`) AS gwp
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+      GROUP BY ALL
+    )
+    SELECT pm.line_of_business, SUM(f.tsi) AS total_sum_insured, pr.gwp, pr.gwp / NULLIF(SUM(f.tsi), 0) AS premium_to_sum_insured_rate
+    FROM f JOIN pm ON f.policy_id = pm.policy_id
+    JOIN pr ON pm.line_of_business = pr.line_of_business
+    GROUP BY pm.line_of_business, pr.gwp
+    ORDER BY premium_to_sum_insured_rate DESC
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_exposure", "view:mv_mkgs_insurance_premium", "measure:Total Sum Insured", "measure:Gross Written Premium", "dimension:Policy ID", "dimension:Line of Business", "kpi:premium_to_sum_insured_rate"]
+- id: x-035
+  question: "How many insured assets and how much insured value sit under each sub line?"
+  expected_sql: |
+    WITH f AS (
+      SELECT `Policy ID` AS policy_id, MEASURE(`Exposure Count`) AS exposures, MEASURE(`Total Sum Insured`) AS tsi
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure
+      GROUP BY ALL
+    ),
+    pm AS (
+      SELECT `Policy ID` AS policy_id, `Sub Line` AS sub_line
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+      GROUP BY ALL
+    )
+    SELECT pm.sub_line, SUM(f.exposures) AS exposures, SUM(f.tsi) AS total_sum_insured
+    FROM f JOIN pm ON f.policy_id = pm.policy_id
+    GROUP BY pm.sub_line
+    ORDER BY total_sum_insured DESC
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_exposure", "view:mv_mkgs_insurance_premium", "measure:Exposure Count", "measure:Total Sum Insured", "dimension:Policy ID", "dimension:Sub Line"]
+- id: x-036
+  question: "What is the average risk score of insured assets by line of business?"
+  expected_sql: |
+    WITH f AS (
+      SELECT `Policy ID` AS policy_id, MEASURE(`Exposure Count`) AS exposures, MEASURE(`Average Risk Score`) AS avg_risk
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure
+      GROUP BY ALL
+    ),
+    pm AS (
+      SELECT `Policy ID` AS policy_id, `Line of Business` AS line_of_business
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+      GROUP BY ALL
+    )
+    SELECT pm.line_of_business, SUM(f.exposures) AS exposures, SUM(f.avg_risk * f.exposures) / NULLIF(SUM(f.exposures), 0) AS average_risk_score
+    FROM f JOIN pm ON f.policy_id = pm.policy_id
+    GROUP BY pm.line_of_business
+    ORDER BY average_risk_score DESC
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_exposure", "view:mv_mkgs_insurance_premium", "measure:Exposure Count", "measure:Average Risk Score", "dimension:Policy ID", "dimension:Line of Business"]
+- id: x-037
+  question: "Which brokers bring us the riskiest assets, weighting the risk score by insured value?"
+  expected_sql: |
+    WITH f AS (
+      SELECT `Policy ID` AS policy_id, MEASURE(`Total Sum Insured`) AS tsi, MEASURE(`Sum Insured Weighted Risk Score`) AS wrs
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure
+      GROUP BY ALL
+    ),
+    pm AS (
+      SELECT `Policy ID` AS policy_id, `Broker Name` AS broker_name
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+      GROUP BY ALL
+    )
+    SELECT pm.broker_name, SUM(f.tsi) AS total_sum_insured, SUM(f.wrs * f.tsi) / NULLIF(SUM(f.tsi), 0) AS weighted_risk_score
+    FROM f JOIN pm ON f.policy_id = pm.policy_id
+    GROUP BY pm.broker_name
+    ORDER BY weighted_risk_score DESC
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_exposure", "view:mv_mkgs_insurance_premium", "measure:Total Sum Insured", "measure:Sum Insured Weighted Risk Score", "dimension:Policy ID", "dimension:Broker Name", "persona:placement_broker"]
+- id: x-038
+  question: "How big are deductibles relative to insured values in each line of business?"
+  expected_sql: |
+    WITH f AS (
+      SELECT `Policy ID` AS policy_id, MEASURE(`Total Deductible`) AS ded, MEASURE(`Total Sum Insured`) AS tsi
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure
+      GROUP BY ALL
+    ),
+    pm AS (
+      SELECT `Policy ID` AS policy_id, `Line of Business` AS line_of_business
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+      GROUP BY ALL
+    )
+    SELECT pm.line_of_business, SUM(f.ded) AS total_deductible, SUM(f.tsi) AS total_sum_insured, SUM(f.ded) / NULLIF(SUM(f.tsi), 0) AS deductible_to_sum_insured
+    FROM f JOIN pm ON f.policy_id = pm.policy_id
+    GROUP BY pm.line_of_business
+    ORDER BY line_of_business
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_exposure", "view:mv_mkgs_insurance_premium", "measure:Total Deductible", "measure:Total Sum Insured", "dimension:Policy ID", "dimension:Line of Business"]
+- id: x-039
+  question: "What is the average insured value per asset by country of risk?"
+  expected_sql: |
+    WITH f AS (
+      SELECT `Policy ID` AS policy_id, MEASURE(`Total Sum Insured`) AS tsi, MEASURE(`Exposure Count`) AS exposures
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure
+      GROUP BY ALL
+    ),
+    pm AS (
+      SELECT `Policy ID` AS policy_id, `Country of Risk` AS country_of_risk
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+      GROUP BY ALL
+    )
+    SELECT pm.country_of_risk, SUM(f.tsi) / NULLIF(SUM(f.exposures), 0) AS average_sum_insured, SUM(f.exposures) AS exposures
+    FROM f JOIN pm ON f.policy_id = pm.policy_id
+    GROUP BY pm.country_of_risk
+    ORDER BY average_sum_insured DESC
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_exposure", "view:mv_mkgs_insurance_premium", "measure:Total Sum Insured", "measure:Exposure Count", "dimension:Policy ID", "dimension:Country of Risk"]
+- id: x-040
+  question: "What is the renewal retention rate for each line of business?"
+  expected_sql: |
+    WITH f AS (
+      SELECT `Policy ID` AS policy_id, MEASURE(`Bound Renewal Count`) AS bound, MEASURE(`Renewal Count`) AS renewals, MEASURE(`Decided Renewal Count`) AS decided
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals
+      GROUP BY ALL
+    ),
+    pm AS (
+      SELECT `Policy ID` AS policy_id, `Line of Business` AS line_of_business
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+      GROUP BY ALL
+    )
+    SELECT pm.line_of_business, SUM(f.renewals) AS renewals, SUM(f.bound) / NULLIF(SUM(f.renewals), 0) AS retention_all, SUM(f.bound) / NULLIF(SUM(f.decided), 0) AS retention_decided
+    FROM f JOIN pm ON f.policy_id = pm.policy_id
+    GROUP BY pm.line_of_business
+    ORDER BY line_of_business
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_renewals", "view:mv_mkgs_insurance_premium", "measure:Bound Renewal Count", "measure:Renewal Count", "measure:Decided Renewal Count", "dimension:Policy ID", "dimension:Line of Business", "kpi:renewal_retention_rate"]
+- id: x-041
+  question: "Which brokers are losing the most renewals to competitors?"
+  expected_sql: |
+    WITH f AS (
+      SELECT `Policy ID` AS policy_id, MEASURE(`Lost to Competitor Count`) AS lost, MEASURE(`Renewal Count`) AS renewals
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals
+      GROUP BY ALL
+    ),
+    pm AS (
+      SELECT `Policy ID` AS policy_id, `Broker Name` AS broker_name
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+      GROUP BY ALL
+    )
+    SELECT pm.broker_name, SUM(f.lost) AS lost_to_competitor, SUM(f.renewals) AS renewals, SUM(f.lost) / NULLIF(SUM(f.renewals), 0) AS lost_share
+    FROM f JOIN pm ON f.policy_id = pm.policy_id
+    GROUP BY pm.broker_name
+    ORDER BY lost_to_competitor DESC
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_renewals", "view:mv_mkgs_insurance_premium", "measure:Lost to Competitor Count", "measure:Renewal Count", "dimension:Policy ID", "dimension:Broker Name", "persona:placement_broker"]
+- id: x-042
+  question: "What rate change are we achieving at renewal in each sub-class, weighted by expiring premium?"
+  expected_sql: |
+    WITH f AS (
+      SELECT `Policy ID` AS policy_id, MEASURE(`Expiring Premium`) AS exp, MEASURE(`Risk Adjusted Rate Change`) AS rarc
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals
+      GROUP BY ALL
+    ),
+    pm AS (
+      SELECT `Policy ID` AS policy_id, `Sub Line` AS sub_line
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+      GROUP BY ALL
+    )
+    SELECT pm.sub_line, SUM(f.exp) AS expiring_premium, SUM(f.rarc * f.exp) / NULLIF(SUM(f.exp), 0) AS risk_adjusted_rate_change
+    FROM f JOIN pm ON f.policy_id = pm.policy_id
+    GROUP BY pm.sub_line
+    ORDER BY risk_adjusted_rate_change DESC
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_renewals", "view:mv_mkgs_insurance_premium", "measure:Expiring Premium", "measure:Risk Adjusted Rate Change", "dimension:Policy ID", "dimension:Sub Line"]
+- id: x-043
+  question: "How much premium is being retained at renewal per lead carrier?"
+  expected_sql: |
+    WITH f AS (
+      SELECT `Policy ID` AS policy_id, MEASURE(`Bound Renewal Premium`) AS bound_prem, MEASURE(`Expiring Premium`) AS exp
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals
+      GROUP BY ALL
+    ),
+    pm AS (
+      SELECT `Policy ID` AS policy_id, `Carrier Name` AS carrier_name
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+      GROUP BY ALL
+    )
+    SELECT pm.carrier_name, SUM(f.bound_prem) AS bound_renewal_premium, SUM(f.exp) AS expiring_premium, SUM(f.bound_prem) / NULLIF(SUM(f.exp), 0) AS premium_retention
+    FROM f JOIN pm ON f.policy_id = pm.policy_id
+    GROUP BY pm.carrier_name
+    ORDER BY premium_retention DESC
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_renewals", "view:mv_mkgs_insurance_premium", "measure:Bound Renewal Premium", "measure:Expiring Premium", "dimension:Policy ID", "dimension:Carrier Name", "kpi:premium_renewal_retention_rate"]
+- id: x-044
+  question: "By line of business, how is premium changing at renewal and how much is exposure growing?"
+  expected_sql: |
+    WITH f AS (
+      SELECT `Policy ID` AS policy_id, MEASURE(`Expiring Premium`) AS exp, MEASURE(`Quoted Renewal Premium`) AS quoted, MEASURE(`Exposure Change`) AS expchg
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals
+      GROUP BY ALL
+    ),
+    pm AS (
+      SELECT `Policy ID` AS policy_id, `Line of Business` AS line_of_business
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+      GROUP BY ALL
+    )
+    SELECT pm.line_of_business, SUM(f.exp) AS expiring_premium, SUM(f.quoted) AS quoted_premium, (SUM(f.quoted) - SUM(f.exp)) / NULLIF(SUM(f.exp), 0) AS gross_premium_change, SUM(f.expchg * f.exp) / NULLIF(SUM(f.exp), 0) AS exposure_change
+    FROM f JOIN pm ON f.policy_id = pm.policy_id
+    GROUP BY pm.line_of_business
+    ORDER BY line_of_business
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_renewals", "view:mv_mkgs_insurance_premium", "measure:Expiring Premium", "measure:Quoted Renewal Premium", "measure:Exposure Change", "dimension:Policy ID", "dimension:Line of Business"]
+- id: x-045
+  question: "Compare the prior three-year loss ratio on renewing accounts with the current loss ratio for each line of business."
+  expected_sql: |
+    WITH pm AS (SELECT `Policy ID` AS policy_id, `Line of Business` AS line_of_business FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL),
+    pr AS (SELECT `Line of Business` AS line_of_business, MEASURE(`Gross Written Premium`) AS gwp FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL),
+    c AS (SELECT `Policy ID` AS policy_id, MEASURE(`Incurred Loss`) AS incurred_loss FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY ALL),
+    r AS (SELECT `Policy ID` AS policy_id, MEASURE(`Expiring Premium`) AS exp, MEASURE(`Weighted Prior Three Year Loss Ratio`) AS lr3 FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals GROUP BY ALL),
+    cl AS (SELECT pm.line_of_business, SUM(c.incurred_loss) AS incurred_loss FROM c JOIN pm ON c.policy_id = pm.policy_id GROUP BY pm.line_of_business),
+    rl AS (SELECT pm.line_of_business, SUM(r.lr3 * r.exp) / NULLIF(SUM(r.exp), 0) AS prior_3yr_loss_ratio FROM r JOIN pm ON r.policy_id = pm.policy_id GROUP BY pm.line_of_business)
+    SELECT pr.line_of_business, rl.prior_3yr_loss_ratio, cl.incurred_loss / NULLIF(pr.gwp, 0) AS current_loss_ratio
+    FROM pr LEFT JOIN cl ON pr.line_of_business = cl.line_of_business LEFT JOIN rl ON pr.line_of_business = rl.line_of_business
+    ORDER BY pr.line_of_business
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_premium", "view:mv_mkgs_insurance_claims", "view:mv_mkgs_insurance_renewals", "measure:Gross Written Premium", "measure:Incurred Loss", "measure:Expiring Premium", "measure:Weighted Prior Three Year Loss Ratio", "dimension:Policy ID", "dimension:Line of Business", "kpi:prior_three_year_loss_ratio"]
+- id: x-046
+  question: "What were incurred losses on catastrophic claims against Aviation policies?"
+  expected_sql: |
+    SELECT MEASURE(`Claim Count`) AS claims, MEASURE(`Incurred Loss`) AS incurred_loss
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims
+    WHERE `Severity Classification` = 'Catastrophic' AND `Policy ID` IN (SELECT `Policy ID` FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium WHERE `Line of Business` = 'Aviation' GROUP BY `Policy ID`)
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_claims", "view:mv_mkgs_insurance_premium", "measure:Claim Count", "measure:Incurred Loss", "dimension:Severity Classification", "dimension:Policy ID", "dimension:Line of Business"]
+- id: x-047
+  question: "How many claims are still open on policies that have been cancelled?"
+  expected_sql: |
+    SELECT MEASURE(`Open Claim Count`) AS open_claims, MEASURE(`Case Reserve`) AS case_reserve
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims
+    WHERE `Policy ID` IN (SELECT `Policy ID` FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium WHERE `Policy Status` = 'Cancelled' GROUP BY `Policy ID`)
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_claims", "view:mv_mkgs_insurance_premium", "measure:Open Claim Count", "measure:Case Reserve", "dimension:Policy ID", "dimension:Policy Status"]
+- id: x-048
+  question: "For policies with at least one catastrophic claim, how did their renewals turn out?"
+  expected_sql: |
+    SELECT `Renewal Status`, MEASURE(`Renewal Count`) AS renewals, MEASURE(`Expiring Premium`) AS expiring_premium
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals
+    WHERE `Policy ID` IN (SELECT `Policy ID` FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims WHERE `Severity Classification` = 'Catastrophic' GROUP BY `Policy ID`)
+    GROUP BY ALL
+    ORDER BY renewals DESC
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_renewals", "view:mv_mkgs_insurance_claims", "measure:Renewal Count", "measure:Expiring Premium", "dimension:Renewal Status", "dimension:Policy ID", "dimension:Severity Classification"]
+- id: x-049
+  question: "What is the broker recommendation mix on renewals for accounts that have open claims?"
+  expected_sql: |
+    SELECT `Broker Recommendation`, MEASURE(`Renewal Count`) AS renewals, MEASURE(`Renewal Retention Rate (Decided Renewals)`) AS retention_decided
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals
+    WHERE `Policy ID` IN (SELECT `Policy ID` FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims WHERE `Claim Status` IN ('Open', 'Reopened', 'Reserved') GROUP BY `Policy ID`)
+    GROUP BY ALL
+    ORDER BY renewals DESC
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_renewals", "view:mv_mkgs_insurance_claims", "measure:Renewal Count", "measure:Renewal Retention Rate (Decided Renewals)", "dimension:Broker Recommendation", "dimension:Policy ID", "dimension:Claim Status"]
+- id: x-050
+  question: "How much insured value sits on policies that currently have an open claim?"
+  expected_sql: |
+    SELECT MEASURE(`Total Sum Insured`) AS total_sum_insured, MEASURE(`Exposure Count`) AS exposures
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure
+    WHERE `Policy ID` IN (SELECT `Policy ID` FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims WHERE `Claim Status` IN ('Open', 'Reopened', 'Reserved') GROUP BY `Policy ID`)
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_exposure", "view:mv_mkgs_insurance_claims", "measure:Total Sum Insured", "measure:Exposure Count", "dimension:Policy ID", "dimension:Claim Status"]
+- id: x-051
+  question: "Compare the risk adjusted rate change on renewals for accounts with claims versus accounts without any claims."
+  expected_sql: |
+    SELECT CASE WHEN `Policy ID` IN (SELECT `Policy ID` FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims WHERE 1 = 1 GROUP BY `Policy ID`) THEN 'Has claims' ELSE 'No claims' END AS claim_history,
+      MEASURE(`Risk Adjusted Rate Change`) AS rarc, MEASURE(`Renewal Count`) AS renewals
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals
+    GROUP BY ALL
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_renewals", "view:mv_mkgs_insurance_claims", "measure:Risk Adjusted Rate Change", "measure:Renewal Count", "dimension:Policy ID"]
+- id: x-052
+  question: "For Construction policies, how much insured value falls in each risk score band?"
+  expected_sql: |
+    SELECT `Risk Score Band`, MEASURE(`Exposure Count`) AS exposures, MEASURE(`Total Sum Insured`) AS total_sum_insured
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure
+    WHERE `Policy ID` IN (SELECT `Policy ID` FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium WHERE `Line of Business` = 'Construction' GROUP BY `Policy ID`)
+    GROUP BY ALL
+    ORDER BY `Risk Score Band`
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_exposure", "view:mv_mkgs_insurance_premium", "measure:Exposure Count", "measure:Total Sum Insured", "dimension:Risk Score Band", "dimension:Policy ID", "dimension:Line of Business"]
+- id: x-053
+  question: "Which perils drive incurred losses on Marine business?"
+  expected_sql: |
+    SELECT `Loss Type`, MEASURE(`Claim Count`) AS claims, MEASURE(`Incurred Loss`) AS incurred_loss
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims
+    WHERE `Policy ID` IN (SELECT `Policy ID` FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium WHERE `Line of Business` = 'Marine' GROUP BY `Policy ID`)
+    GROUP BY ALL
+    ORDER BY incurred_loss DESC
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_claims", "view:mv_mkgs_insurance_premium", "measure:Claim Count", "measure:Incurred Loss", "dimension:Loss Type", "dimension:Policy ID", "dimension:Line of Business"]
+- id: x-054
+  question: "Where in the world is our Marine insured value concentrated, by territory?"
+  expected_sql: |
+    SELECT `Territory`, MEASURE(`Total Sum Insured`) AS total_sum_insured, MEASURE(`Exposure Count`) AS exposures
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure
+    WHERE `Policy ID` IN (SELECT `Policy ID` FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium WHERE `Line of Business` = 'Marine' GROUP BY `Policy ID`)
+    GROUP BY ALL
+    ORDER BY total_sum_insured DESC
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_exposure", "view:mv_mkgs_insurance_premium", "measure:Total Sum Insured", "measure:Exposure Count", "dimension:Territory", "dimension:Policy ID", "dimension:Line of Business"]
+- id: x-055
+  question: "What claims have we had on policies that insure container ships, by loss type?"
+  expected_sql: |
+    SELECT `Loss Type`, MEASURE(`Claim Count`) AS claims, MEASURE(`Incurred Loss`) AS incurred_loss
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims
+    WHERE `Policy ID` IN (SELECT `Policy ID` FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure WHERE `Asset Type` = 'Container Ship' GROUP BY `Policy ID`)
+    GROUP BY ALL
+    ORDER BY incurred_loss DESC
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_claims", "view:mv_mkgs_insurance_exposure", "measure:Claim Count", "measure:Incurred Loss", "dimension:Loss Type", "dimension:Policy ID", "dimension:Asset Type"]
+- id: x-056
+  question: "Which competitors are winning renewals on accounts that had high or catastrophic claims?"
+  expected_sql: |
+    SELECT `Competing Carrier`, MEASURE(`Lost to Competitor Count`) AS lost_to_competitor
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals
+    WHERE `Policy ID` IN (SELECT `Policy ID` FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims WHERE `Severity Classification` IN ('High', 'Catastrophic') GROUP BY `Policy ID`)
+    GROUP BY ALL
+    ORDER BY lost_to_competitor DESC
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_renewals", "view:mv_mkgs_insurance_claims", "measure:Lost to Competitor Count", "dimension:Competing Carrier", "dimension:Policy ID", "dimension:Severity Classification"]
+- id: x-057
+  question: "For policies whose assets are classed by DNV, what is the IBNR and case reserve position?"
+  expected_sql: |
+    SELECT MEASURE(`Case Reserve`) AS case_reserve, MEASURE(`IBNR`) AS ibnr, MEASURE(`IBNR to Case Reserve Ratio`) AS ibnr_to_case_reserve
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims
+    WHERE `Policy ID` IN (SELECT `Policy ID` FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure WHERE `Classification Society` = 'DNV' GROUP BY `Policy ID`)
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_claims", "view:mv_mkgs_insurance_exposure", "measure:Case Reserve", "measure:IBNR", "measure:IBNR to Case Reserve Ratio", "dimension:Policy ID", "dimension:Classification Society"]
+- id: x-058
+  question: "On renewal business (policies flagged as renewals), what is the claim severity by severity band?"
+  expected_sql: |
+    SELECT `Severity Classification`, MEASURE(`Claim Count`) AS claims, MEASURE(`Claim Severity`) AS claim_severity
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims
+    WHERE `Policy ID` IN (SELECT `Policy ID` FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium WHERE `Is Renewal` = true GROUP BY `Policy ID`)
+    GROUP BY ALL
+    ORDER BY claim_severity DESC
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_claims", "view:mv_mkgs_insurance_premium", "measure:Claim Count", "measure:Claim Severity", "dimension:Severity Classification", "dimension:Policy ID", "dimension:Is Renewal"]
+- id: x-059
+  question: "For accounts the broker recommends to shop, how much premium do they write and what losses have they incurred?"
+  expected_sql: |
+    SELECT
+      (SELECT MEASURE(`Gross Written Premium`) FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium WHERE `Policy ID` IN (SELECT `Policy ID` FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals WHERE `Broker Recommendation` = 'Shop' GROUP BY `Policy ID`)) AS gwp,
+      (SELECT MEASURE(`Incurred Loss`) FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims WHERE `Policy ID` IN (SELECT `Policy ID` FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals WHERE `Broker Recommendation` = 'Shop' GROUP BY `Policy ID`)) AS incurred_loss
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_premium", "view:mv_mkgs_insurance_claims", "view:mv_mkgs_insurance_renewals", "measure:Gross Written Premium", "measure:Incurred Loss", "dimension:Policy ID", "dimension:Broker Recommendation"]
+- id: x-060
+  question: "What is the cession rate on policies that have high-risk insured assets (risk score 7 or more)?"
+  expected_sql: |
+    SELECT MEASURE(`Ceded Premium`) AS ceded_premium, MEASURE(`Ceded Premium Ratio`) AS ceded_premium_ratio, MEASURE(`Retention Ratio`) AS retention_ratio
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+    WHERE `Policy ID` IN (SELECT `Policy ID` FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure WHERE `Risk Score Band` = 'High (7-10)' GROUP BY `Policy ID`)
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_premium", "view:mv_mkgs_insurance_exposure", "measure:Ceded Premium", "measure:Ceded Premium Ratio", "measure:Retention Ratio", "dimension:Policy ID", "dimension:Risk Score Band"]
+- id: x-061
+  question: "For each original policy currency, what were incurred losses and gross premium?"
+  expected_sql: |
+    WITH f AS (
+      SELECT `Policy ID` AS policy_id, MEASURE(`Incurred Loss`) AS incurred_loss
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims
+      GROUP BY ALL
+    ),
+    pm AS (
+      SELECT `Policy ID` AS policy_id, `Original Currency` AS original_currency
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+      GROUP BY ALL
+    ),
+    pr AS (
+      SELECT `Original Currency` AS original_currency, MEASURE(`Gross Written Premium`) AS gwp
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+      GROUP BY ALL
+    )
+    SELECT pm.original_currency, SUM(f.incurred_loss) AS incurred_loss, pr.gwp, SUM(f.incurred_loss) / NULLIF(pr.gwp, 0) AS loss_ratio
+    FROM f JOIN pm ON f.policy_id = pm.policy_id
+    JOIN pr ON pm.original_currency = pr.original_currency
+    GROUP BY pm.original_currency, pr.gwp
+    ORDER BY original_currency
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_claims", "view:mv_mkgs_insurance_premium", "measure:Incurred Loss", "measure:Gross Written Premium", "dimension:Policy ID", "dimension:Original Currency"]
+- id: x-062
+  question: "Which ten cedants have the largest incurred losses, and how much premium did they pay us?"
+  expected_sql: |
+    WITH f AS (
+      SELECT `Policy ID` AS policy_id, MEASURE(`Incurred Loss`) AS incurred_loss
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims
+      GROUP BY ALL
+    ),
+    pm AS (
+      SELECT `Policy ID` AS policy_id, `Cedant Name` AS cedant_name
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+      GROUP BY ALL
+    ),
+    pr AS (
+      SELECT `Cedant Name` AS cedant_name, MEASURE(`Gross Written Premium`) AS gwp
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+      GROUP BY ALL
+    )
+    SELECT pm.cedant_name, SUM(f.incurred_loss) AS incurred_loss, pr.gwp, SUM(f.incurred_loss) / NULLIF(pr.gwp, 0) AS loss_ratio
+    FROM f JOIN pm ON f.policy_id = pm.policy_id
+    JOIN pr ON pm.cedant_name = pr.cedant_name
+    GROUP BY pm.cedant_name, pr.gwp
+    ORDER BY incurred_loss DESC
+    LIMIT 10
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_claims", "view:mv_mkgs_insurance_premium", "measure:Incurred Loss", "measure:Gross Written Premium", "dimension:Policy ID", "dimension:Cedant Name"]
+- id: x-063
+  question: "Since 2024, what is the loss ratio by line of business on claims occurring that year or later?"
+  expected_sql: |
+    WITH f AS (
+      SELECT `Policy ID` AS policy_id, MEASURE(`Incurred Loss`) AS incurred_loss
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims WHERE `Accident Year` >= 2024
+      GROUP BY ALL
+    ),
+    pm AS (
+      SELECT `Policy ID` AS policy_id, `Line of Business` AS line_of_business
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium WHERE `Underwriting Year` >= 2024
+      GROUP BY ALL
+    ),
+    pr AS (
+      SELECT `Line of Business` AS line_of_business, MEASURE(`Gross Written Premium`) AS gwp
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium WHERE `Underwriting Year` >= 2024
+      GROUP BY ALL
+    )
+    SELECT pm.line_of_business, SUM(f.incurred_loss) AS incurred_loss, pr.gwp, SUM(f.incurred_loss) / NULLIF(pr.gwp, 0) AS loss_ratio
+    FROM f JOIN pm ON f.policy_id = pm.policy_id
+    JOIN pr ON pm.line_of_business = pr.line_of_business
+    GROUP BY pm.line_of_business, pr.gwp
+    ORDER BY loss_ratio DESC
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_claims", "view:mv_mkgs_insurance_premium", "measure:Incurred Loss", "measure:Gross Written Premium", "dimension:Policy ID", "dimension:Line of Business", "dimension:Accident Year", "dimension:Underwriting Year", "kpi:loss_ratio"]
+- id: x-064
+  question: "List the ten policies with the biggest incurred losses, with their gross premium and loss ratio."
+  expected_sql: |
+    WITH c AS (SELECT `Policy ID` AS policy_id, MEASURE(`Incurred Loss`) AS incurred_loss FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY ALL),
+    p AS (SELECT `Policy ID` AS policy_id, MEASURE(`Gross Written Premium`) AS gwp FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL)
+    SELECT c.policy_id, c.incurred_loss, p.gwp, c.incurred_loss / NULLIF(p.gwp, 0) AS loss_ratio
+    FROM c LEFT JOIN p ON c.policy_id = p.policy_id
+    ORDER BY c.incurred_loss DESC
+    LIMIT 10
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_claims", "view:mv_mkgs_insurance_premium", "measure:Incurred Loss", "measure:Gross Written Premium", "dimension:Policy ID"]
+- id: x-065
+  question: "How many policies have losses exceeding the premium we charged?"
+  expected_sql: |
+    WITH c AS (SELECT `Policy ID` AS policy_id, MEASURE(`Incurred Loss`) AS incurred_loss FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY ALL),
+    p AS (SELECT `Policy ID` AS policy_id, MEASURE(`Gross Written Premium`) AS gwp FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL)
+    SELECT COUNT(*) AS policies_over_100pct_loss_ratio
+    FROM c JOIN p ON c.policy_id = p.policy_id
+    WHERE c.incurred_loss > p.gwp
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_claims", "view:mv_mkgs_insurance_premium", "measure:Incurred Loss", "measure:Gross Written Premium", "dimension:Policy ID", "kpi:loss_ratio"]
+- id: x-066
+  question: "Which ten policies insure the most value, and how many claims has each had?"
+  expected_sql: |
+    WITH e AS (SELECT `Policy ID` AS policy_id, MEASURE(`Total Sum Insured`) AS tsi, MEASURE(`Exposure Count`) AS exposures FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure GROUP BY ALL),
+    c AS (SELECT `Policy ID` AS policy_id, MEASURE(`Claim Count`) AS claims FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY ALL)
+    SELECT e.policy_id, e.tsi AS total_sum_insured, e.exposures, COALESCE(c.claims, 0) AS claims
+    FROM e LEFT JOIN c ON e.policy_id = c.policy_id
+    ORDER BY e.tsi DESC
+    LIMIT 10
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_exposure", "view:mv_mkgs_insurance_claims", "measure:Total Sum Insured", "measure:Exposure Count", "measure:Claim Count", "dimension:Policy ID"]
+- id: x-067
+  question: "For the ten largest renewals by expiring premium, show the account's incurred losses and renewal outcome."
+  expected_sql: |
+    WITH r AS (SELECT `Renewal ID` AS renewal_id, `Policy ID` AS policy_id, `Renewal Status` AS renewal_status, MEASURE(`Expiring Premium`) AS expiring_premium FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals GROUP BY ALL),
+    c AS (SELECT `Policy ID` AS policy_id, MEASURE(`Incurred Loss`) AS incurred_loss FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY ALL)
+    SELECT r.renewal_id, r.policy_id, r.renewal_status, r.expiring_premium, COALESCE(c.incurred_loss, 0) AS incurred_loss
+    FROM r LEFT JOIN c ON r.policy_id = c.policy_id
+    ORDER BY r.expiring_premium DESC
+    LIMIT 10
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_renewals", "view:mv_mkgs_insurance_claims", "measure:Expiring Premium", "measure:Incurred Loss", "dimension:Renewal ID", "dimension:Policy ID", "dimension:Renewal Status"]
+- id: x-068
+  question: "Which policies have a claim count higher than their number of insured assets?"
+  expected_sql: |
+    WITH c AS (SELECT `Policy ID` AS policy_id, MEASURE(`Claim Count`) AS claims FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY ALL),
+    e AS (SELECT `Policy ID` AS policy_id, MEASURE(`Exposure Count`) AS exposures FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure GROUP BY ALL)
+    SELECT c.policy_id, c.claims, e.exposures
+    FROM c JOIN e ON c.policy_id = e.policy_id
+    WHERE c.claims > e.exposures
+    ORDER BY c.claims DESC
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_claims", "view:mv_mkgs_insurance_exposure", "measure:Claim Count", "measure:Exposure Count", "dimension:Policy ID"]
+- id: x-069
+  question: "For the 2025 renewal year, how does the expiring premium on bound renewals compare with incurred losses on those accounts?"
+  expected_sql: |
+    WITH r AS (SELECT `Policy ID` AS policy_id, MEASURE(`Bound Renewal Premium`) AS bound_premium, MEASURE(`Expiring Premium`) AS expiring_premium FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals WHERE `Renewal Year` = 2025 AND `Renewal Status` = 'Bound' GROUP BY ALL),
+    c AS (SELECT `Policy ID` AS policy_id, MEASURE(`Incurred Loss`) AS incurred_loss FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY ALL)
+    SELECT SUM(r.expiring_premium) AS expiring_premium, SUM(r.bound_premium) AS bound_renewal_premium, SUM(COALESCE(c.incurred_loss, 0)) AS incurred_loss
+    FROM r LEFT JOIN c ON r.policy_id = c.policy_id
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_renewals", "view:mv_mkgs_insurance_claims", "measure:Bound Renewal Premium", "measure:Expiring Premium", "measure:Incurred Loss", "dimension:Policy ID", "dimension:Renewal Year", "dimension:Renewal Status"]
+- id: x-070
+  question: "For policies incepting in 2023, what was the loss ratio on claims that occurred between inception and expiry?"
+  expected_sql: |
+    WITH p AS (SELECT `Policy ID` AS policy_id, `Inception Date` AS inception_date, `Expiry Date` AS expiry_date, MEASURE(`Gross Written Premium`) AS gwp FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium WHERE `Underwriting Year` = 2023 GROUP BY ALL),
+    c AS (SELECT `Claim ID` AS claim_id, `Policy ID` AS policy_id, `Loss Date` AS loss_date, MEASURE(`Incurred Loss`) AS incurred_loss FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY ALL),
+    m AS (SELECT DISTINCT c.claim_id, c.incurred_loss FROM c JOIN p ON c.policy_id = p.policy_id AND c.loss_date BETWEEN p.inception_date AND p.expiry_date)
+    SELECT (SELECT SUM(incurred_loss) FROM m) AS incurred_loss, (SELECT SUM(gwp) FROM p) AS gwp,
+      (SELECT SUM(incurred_loss) FROM m) / NULLIF((SELECT SUM(gwp) FROM p), 0) AS loss_ratio
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_premium", "view:mv_mkgs_insurance_claims", "measure:Gross Written Premium", "measure:Incurred Loss", "dimension:Policy ID", "dimension:Inception Date", "dimension:Expiry Date", "dimension:Underwriting Year", "dimension:Claim ID", "dimension:Loss Date", "kpi:loss_ratio"]
+- id: x-071
+  question: "Which asset types attract the largest claim costs relative to the value insured?"
+  expected_sql: |
+    WITH ea AS (SELECT `Policy ID` AS policy_id, `Asset Type` AS asset_type FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure GROUP BY ALL),
+    e AS (SELECT `Asset Type` AS asset_type, MEASURE(`Total Sum Insured`) AS tsi FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure GROUP BY ALL),
+    c AS (SELECT `Policy ID` AS policy_id, MEASURE(`Incurred Loss`) AS incurred_loss FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY ALL)
+    SELECT e.asset_type, SUM(c.incurred_loss) AS incurred_loss_on_policies, e.tsi AS total_sum_insured, SUM(c.incurred_loss) / NULLIF(e.tsi, 0) AS loss_to_value
+    FROM e JOIN ea ON e.asset_type = ea.asset_type JOIN c ON ea.policy_id = c.policy_id
+    GROUP BY e.asset_type, e.tsi
+    ORDER BY loss_to_value DESC
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_exposure", "view:mv_mkgs_insurance_claims", "measure:Total Sum Insured", "measure:Incurred Loss", "dimension:Policy ID", "dimension:Asset Type"]
+- id: x-072
+  question: "For each line of business, what share of incurred loss has been paid on catastrophic claims, using the paid to incurred ratio?"
+  expected_sql: |
+    SELECT `Line of Business`, (SELECT MEASURE(`Paid to Incurred Ratio`) FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims WHERE `Severity Classification` = 'Catastrophic' AND `Policy ID` IN (SELECT `Policy ID` FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium pp WHERE pp.`Line of Business` = lob.`Line of Business` GROUP BY `Policy ID`)) AS paid_to_incurred
+    FROM (SELECT `Line of Business` FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL) lob
+    ORDER BY `Line of Business`
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_claims", "view:mv_mkgs_insurance_premium", "measure:Paid to Incurred Ratio", "dimension:Line of Business", "dimension:Severity Classification", "dimension:Policy ID"]
+- id: x-073
+  question: "On policies with a claim in the last two accident years, what are the average insured value per asset and the deductible as a share of insured value?"
+  expected_sql: |
+    SELECT MEASURE(`Average Sum Insured`) AS average_sum_insured, MEASURE(`Deductible to Sum Insured Ratio`) AS deductible_to_sum_insured
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure
+    WHERE `Policy ID` IN (SELECT `Policy ID` FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims WHERE `Accident Year` >= 2025 GROUP BY `Policy ID`)
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_exposure", "view:mv_mkgs_insurance_claims", "measure:Average Sum Insured", "measure:Deductible to Sum Insured Ratio", "dimension:Policy ID", "dimension:Accident Year"]
+- id: x-074
+  question: "By prior three-year loss history band, how much expiring premium are we retaining and how is premium moving at renewal on accounts that have open claims?"
+  expected_sql: |
+    SELECT `Prior Three Year Loss Ratio Band`, MEASURE(`Premium Renewal Retention Rate`) AS premium_retention, MEASURE(`Gross Premium Change at Renewal`) AS premium_change
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals
+    WHERE `Policy ID` IN (SELECT `Policy ID` FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims WHERE `Claim Status` IN ('Open', 'Reopened', 'Reserved') GROUP BY `Policy ID`)
+    GROUP BY ALL
+    ORDER BY `Prior Three Year Loss Ratio Band`
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_renewals", "view:mv_mkgs_insurance_claims", "measure:Premium Renewal Retention Rate", "measure:Gross Premium Change at Renewal", "dimension:Prior Three Year Loss Ratio Band", "dimension:Policy ID", "dimension:Claim Status"]
+- id: x-075
+  question: "How many renewals come due in the first quarter of 2026 on Marine policies, and what expiring premium do they carry?"
+  expected_sql: |
+    SELECT MEASURE(`Renewal Count`) AS renewals, MEASURE(`Expiring Premium`) AS expiring_premium
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals
+    WHERE `Renewal Date` BETWEEN DATE'2026-01-01' AND DATE'2026-03-31' AND `Policy ID` IN (SELECT `Policy ID` FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium WHERE `Line of Business` = 'Marine' GROUP BY `Policy ID`)
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_renewals", "view:mv_mkgs_insurance_premium", "measure:Renewal Count", "measure:Expiring Premium", "dimension:Renewal Date", "dimension:Policy ID", "dimension:Line of Business"]
+- id: x-076
+  question: "Which ten insured assets carry the most value on policies that have had catastrophic claims?"
+  expected_sql: |
+    SELECT `Exposure ID`, `Asset Type`, MEASURE(`Total Sum Insured`) AS sum_insured
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure
+    WHERE `Policy ID` IN (SELECT `Policy ID` FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims WHERE `Severity Classification` = 'Catastrophic' GROUP BY `Policy ID`)
+    GROUP BY ALL
+    ORDER BY sum_insured DESC
+    LIMIT 10
+  tags: ["type:cross_view", "view:mv_mkgs_insurance_exposure", "view:mv_mkgs_insurance_claims", "measure:Total Sum Insured", "dimension:Exposure ID", "dimension:Asset Type", "dimension:Policy ID", "dimension:Severity Classification"]

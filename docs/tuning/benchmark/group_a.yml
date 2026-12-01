@@ -1,0 +1,214 @@
+# Benchmark questions, view group A (sessions 10a): mv_mkgs_insurance_claims, mv_mkgs_insurance_exposure.
+# Single-view questions only; cross-view questions live in cross_view.yml (session 10c).
+# expected_sql uses ${target_catalog}.${target_schema} tokens. All 42 statements rendered to the dev target
+# and run read-only on the project warehouse with state SUCCEEDED, checked 2026-12-01 (build run 491547792738296).
+
+- id: a-001
+  question: "How many claims do we have in total?"
+  expected_sql: "SELECT MEASURE(`Claim Count`) AS claim_count FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims"
+  tags: ["type:simple", "view:mv_mkgs_insurance_claims", "measure:Claim Count"]
+
+- id: a-002
+  question: "What is our total incurred loss across all claims?"
+  expected_sql: "SELECT MEASURE(`Incurred Loss`) AS incurred_loss FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims"
+  tags: ["type:simple", "view:mv_mkgs_insurance_claims", "measure:Incurred Loss"]
+
+- id: a-003
+  question: "How much have we paid out on claims to date?"
+  expected_sql: "SELECT MEASURE(`Paid Loss`) AS paid_loss FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims"
+  tags: ["type:simple", "view:mv_mkgs_insurance_claims", "measure:Paid Loss"]
+
+- id: a-004
+  question: "Show outstanding case reserves by claim status."
+  expected_sql: "SELECT `Claim Status`, MEASURE(`Case Reserve`) AS case_reserve FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY `Claim Status`"
+  tags: ["type:breakdown", "view:mv_mkgs_insurance_claims", "measure:Case Reserve", "dimension:Claim Status"]
+
+- id: a-005
+  question: "Break down incurred losses and the number of claims by severity band."
+  expected_sql: "SELECT `Severity Classification`, MEASURE(`Incurred Loss`) AS incurred_loss, MEASURE(`Claim Count`) AS claim_count FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY `Severity Classification`"
+  tags: ["type:breakdown", "view:mv_mkgs_insurance_claims", "measure:Incurred Loss", "measure:Claim Count", "dimension:Severity Classification"]
+
+- id: a-006
+  question: "How has the number of claims changed from one accident year to the next?"
+  expected_sql: "SELECT `Accident Year`, MEASURE(`Claim Count`) AS claim_count FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY `Accident Year` ORDER BY `Accident Year`"
+  tags: ["type:time", "view:mv_mkgs_insurance_claims", "measure:Claim Count", "dimension:Accident Year"]
+
+- id: a-007
+  question: "Show monthly incurred loss for loss events that happened in 2025."
+  expected_sql: "SELECT `Loss Month`, MEASURE(`Incurred Loss`) AS incurred_loss FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims WHERE `Accident Year` = 2025 GROUP BY `Loss Month` ORDER BY `Loss Month`"
+  tags: ["type:time", "view:mv_mkgs_insurance_claims", "measure:Incurred Loss", "dimension:Loss Month", "dimension:Accident Year"]
+
+- id: a-008
+  question: "How many claims were notified in each calendar year?"
+  expected_sql: "SELECT `Notification Year`, MEASURE(`Claim Count`) AS claim_count FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY `Notification Year` ORDER BY `Notification Year`"
+  tags: ["type:time", "view:mv_mkgs_insurance_claims", "measure:Claim Count", "dimension:Notification Year"]
+
+- id: a-009
+  question: "How many claims are still open right now?"
+  expected_sql: "SELECT MEASURE(`Open Claim Count`) AS open_claims FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims"
+  tags: ["type:filter", "view:mv_mkgs_insurance_claims", "measure:Open Claim Count"]
+
+- id: a-010
+  question: "What is the total IBNR held against High and Catastrophic severity claims?"
+  expected_sql: "SELECT MEASURE(`IBNR`) AS ibnr FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims WHERE `Severity Classification` IN ('High', 'Catastrophic')"
+  tags: ["type:filter", "view:mv_mkgs_insurance_claims", "measure:IBNR", "dimension:Severity Classification"]
+
+- id: a-011
+  question: "What share of incurred losses has already been paid, for each type of loss?"
+  expected_sql: "SELECT `Loss Type`, MEASURE(`Paid to Incurred Ratio`) AS paid_to_incurred FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY `Loss Type`"
+  tags: ["type:ratio", "view:mv_mkgs_insurance_claims", "measure:Paid to Incurred Ratio", "dimension:Loss Type"]
+
+- id: a-012
+  question: "For each accident year, how big is IBNR relative to case reserves?"
+  expected_sql: "SELECT `Accident Year`, MEASURE(`IBNR to Case Reserve Ratio`) AS ibnr_to_case_reserve FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY `Accident Year` ORDER BY `Accident Year`"
+  tags: ["type:ratio", "view:mv_mkgs_insurance_claims", "measure:IBNR to Case Reserve Ratio", "dimension:Accident Year"]
+
+- id: a-013
+  question: "What is the average claim cost for piracy losses?"
+  expected_sql: "SELECT MEASURE(`Claim Severity`) AS avg_claim_cost FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims WHERE `Loss Type` = 'Piracy'"
+  tags: ["type:synonym", "view:mv_mkgs_insurance_claims", "measure:Claim Severity", "dimension:Loss Type"]
+
+- id: a-014
+  question: "On average, how many days pass between the loss and when it gets reported, by peril?"
+  expected_sql: "SELECT `Loss Type`, MEASURE(`Average Reporting Lag Days`) AS avg_report_lag_days FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY `Loss Type`"
+  tags: ["type:synonym", "view:mv_mkgs_insurance_claims", "measure:Average Reporting Lag Days", "dimension:Loss Type"]
+
+- id: a-015
+  question: "What is ultimate incurred including IBNR for each accident year?"
+  expected_sql: "SELECT `Accident Year`, MEASURE(`Ultimate Loss`) AS ultimate_loss FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY `Accident Year` ORDER BY `Accident Year`"
+  tags: ["type:synonym", "view:mv_mkgs_insurance_claims", "measure:Ultimate Loss", "dimension:Accident Year"]
+
+- id: a-016
+  question: "How many different policies had at least one claim in each loss year?"
+  expected_sql: "SELECT `Accident Year`, MEASURE(`Claimed Policy Count`) AS policies_with_claims FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY `Accident Year` ORDER BY `Accident Year`"
+  tags: ["type:synonym", "view:mv_mkgs_insurance_claims", "measure:Claimed Policy Count", "dimension:Accident Year"]
+
+- id: a-017
+  question: "Which claims were reported in a later calendar year than the year the loss happened? List the claim, loss date, report date and incurred amount."
+  expected_sql: "SELECT `Claim ID`, `Loss Date`, `Notification Date`, MEASURE(`Incurred Loss`) AS incurred_loss FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims WHERE `Notification Year` > `Accident Year` GROUP BY `Claim ID`, `Loss Date`, `Notification Date`"
+  tags: ["type:edge", "view:mv_mkgs_insurance_claims", "measure:Incurred Loss", "dimension:Claim ID", "dimension:Loss Date", "dimension:Notification Date", "dimension:Notification Year", "dimension:Accident Year"]
+
+- id: a-018
+  question: "How much case reserve is still sitting on closed claims?"
+  expected_sql: "SELECT MEASURE(`Case Reserve`) AS case_reserve FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims WHERE `Claim Status` = 'Closed'"
+  tags: ["type:edge", "view:mv_mkgs_insurance_claims", "measure:Case Reserve", "dimension:Claim Status"]
+
+- id: a-019
+  question: "Which 10 policies have the highest incurred loss, and how many claims does each have?"
+  expected_sql: "SELECT `Policy ID`, MEASURE(`Incurred Loss`) AS incurred_loss, MEASURE(`Claim Count`) AS claim_count FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY `Policy ID` ORDER BY incurred_loss DESC LIMIT 10"
+  tags: ["type:edge", "view:mv_mkgs_insurance_claims", "measure:Incurred Loss", "measure:Claim Count", "dimension:mv_mkgs_insurance_claims.Policy ID"]
+
+- id: a-020
+  question: "How many claims and how much incurred loss came from losses between January 1 and June 30, 2024?"
+  expected_sql: "SELECT MEASURE(`Claim Count`) AS claim_count, MEASURE(`Incurred Loss`) AS incurred_loss FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims WHERE `Loss Date` BETWEEN DATE'2024-01-01' AND DATE'2024-06-30'"
+  tags: ["type:time", "view:mv_mkgs_insurance_claims", "measure:Claim Count", "measure:Incurred Loss", "dimension:Loss Date"]
+
+- id: a-021
+  question: "Show the number of claims for each combination of claim status and severity band."
+  expected_sql: "SELECT `Claim Status`, `Severity Classification`, MEASURE(`Claim Count`) AS claim_count FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY `Claim Status`, `Severity Classification`"
+  tags: ["type:breakdown", "view:mv_mkgs_insurance_claims", "measure:Claim Count", "dimension:Claim Status", "dimension:Severity Classification"]
+
+- id: a-022
+  question: "What are the status, loss type, incurred and paid amounts for claim CLM-000123?"
+  expected_sql: "SELECT `Claim ID`, `Claim Status`, `Loss Type`, MEASURE(`Incurred Loss`) AS incurred_loss, MEASURE(`Paid Loss`) AS paid_loss FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims WHERE `Claim ID` = 'CLM-000123' GROUP BY `Claim ID`, `Claim Status`, `Loss Type`"
+  tags: ["type:edge", "view:mv_mkgs_insurance_claims", "measure:Incurred Loss", "measure:Paid Loss", "dimension:Claim ID", "dimension:Claim Status", "dimension:Loss Type"]
+
+- id: a-023
+  question: "How many insured assets do we have on the books?"
+  expected_sql: "SELECT MEASURE(`Exposure Count`) AS exposure_count FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure"
+  tags: ["type:simple", "view:mv_mkgs_insurance_exposure", "measure:Exposure Count"]
+
+- id: a-024
+  question: "What is the total sum insured across all exposures?"
+  expected_sql: "SELECT MEASURE(`Total Sum Insured`) AS total_sum_insured FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure"
+  tags: ["type:simple", "view:mv_mkgs_insurance_exposure", "measure:Total Sum Insured"]
+
+- id: a-025
+  question: "How many policies have at least one insured asset recorded?"
+  expected_sql: "SELECT MEASURE(`Insured Policy Count`) AS insured_policies FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure"
+  tags: ["type:simple", "view:mv_mkgs_insurance_exposure", "measure:Insured Policy Count"]
+
+- id: a-026
+  question: "Show total sum insured by asset type, largest first."
+  expected_sql: "SELECT `Asset Type`, MEASURE(`Total Sum Insured`) AS total_sum_insured FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure GROUP BY `Asset Type` ORDER BY total_sum_insured DESC"
+  tags: ["type:breakdown", "view:mv_mkgs_insurance_exposure", "measure:Total Sum Insured", "dimension:Asset Type"]
+
+- id: a-027
+  question: "Break down the number of exposures and their sum insured by territory."
+  expected_sql: "SELECT `Territory`, MEASURE(`Exposure Count`) AS exposure_count, MEASURE(`Total Sum Insured`) AS total_sum_insured FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure GROUP BY `Territory`"
+  tags: ["type:breakdown", "view:mv_mkgs_insurance_exposure", "measure:Exposure Count", "measure:Total Sum Insured", "dimension:Territory"]
+
+- id: a-028
+  question: "How are our insured assets spread across classification societies?"
+  expected_sql: "SELECT `Classification Society`, MEASURE(`Exposure Count`) AS exposure_count FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure GROUP BY `Classification Society`"
+  tags: ["type:breakdown", "view:mv_mkgs_insurance_exposure", "measure:Exposure Count", "dimension:Classification Society"]
+
+- id: a-029
+  question: "What is the total sum insured for assets operating in the North Sea?"
+  expected_sql: "SELECT MEASURE(`Total Sum Insured`) AS total_sum_insured FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure WHERE `Territory` = 'North Sea'"
+  tags: ["type:filter", "view:mv_mkgs_insurance_exposure", "measure:Total Sum Insured", "dimension:Territory"]
+
+- id: a-030
+  question: "How many high risk band exposures are classed by DNV?"
+  expected_sql: "SELECT MEASURE(`Exposure Count`) AS exposure_count FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure WHERE `Risk Score Band` = 'High (7-10)' AND `Classification Society` = 'DNV'"
+  tags: ["type:filter", "view:mv_mkgs_insurance_exposure", "measure:Exposure Count", "dimension:Risk Score Band", "dimension:Classification Society"]
+
+- id: a-031
+  question: "What is the deductible as a share of sum insured for each asset type?"
+  expected_sql: "SELECT `Asset Type`, MEASURE(`Deductible to Sum Insured Ratio`) AS deductible_to_si FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure GROUP BY `Asset Type`"
+  tags: ["type:ratio", "view:mv_mkgs_insurance_exposure", "measure:Deductible to Sum Insured Ratio", "dimension:Asset Type"]
+
+- id: a-032
+  question: "Which territory has the highest deductible to sum insured ratio?"
+  expected_sql: "SELECT `Territory`, MEASURE(`Deductible to Sum Insured Ratio`) AS deductible_to_si FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure GROUP BY `Territory` ORDER BY deductible_to_si DESC LIMIT 1"
+  tags: ["type:ratio", "view:mv_mkgs_insurance_exposure", "measure:Deductible to Sum Insured Ratio", "dimension:Territory"]
+
+- id: a-033
+  question: "What is the total excess across our aircraft assets (business jets, commercial aircraft, cargo aircraft and helicopters)?"
+  expected_sql: "SELECT MEASURE(`Total Deductible`) AS total_deductible FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure WHERE `Asset Type` IN ('Business Jet', 'Commercial Aircraft', 'Cargo Aircraft', 'Helicopter')"
+  tags: ["type:synonym", "view:mv_mkgs_insurance_exposure", "measure:Total Deductible", "dimension:Asset Type"]
+
+- id: a-034
+  question: "What is the average risk rating for each class society?"
+  expected_sql: "SELECT `Classification Society`, MEASURE(`Average Risk Score`) AS avg_risk_score FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure GROUP BY `Classification Society`"
+  tags: ["type:synonym", "view:mv_mkgs_insurance_exposure", "measure:Average Risk Score", "dimension:Classification Society"]
+
+- id: a-035
+  question: "What is the mean insured value per satellite?"
+  expected_sql: "SELECT MEASURE(`Average Sum Insured`) AS avg_sum_insured FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure WHERE `Asset Type` = 'Satellite'"
+  tags: ["type:synonym", "view:mv_mkgs_insurance_exposure", "measure:Average Sum Insured", "dimension:Asset Type"]
+
+- id: a-036
+  question: "What is the value-weighted risk score in each territory?"
+  expected_sql: "SELECT `Territory`, MEASURE(`Sum Insured Weighted Risk Score`) AS weighted_risk_score FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure GROUP BY `Territory`"
+  tags: ["type:breakdown", "view:mv_mkgs_insurance_exposure", "measure:Sum Insured Weighted Risk Score", "dimension:Territory"]
+
+- id: a-037
+  question: "Show sum insured and number of exposures for each risk score band."
+  expected_sql: "SELECT `Risk Score Band`, MEASURE(`Total Sum Insured`) AS total_sum_insured, MEASURE(`Exposure Count`) AS exposure_count FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure GROUP BY `Risk Score Band`"
+  tags: ["type:breakdown", "view:mv_mkgs_insurance_exposure", "measure:Total Sum Insured", "measure:Exposure Count", "dimension:Risk Score Band"]
+
+- id: a-038
+  question: "Which 10 policies carry the largest total sum insured, and how many assets does each cover?"
+  expected_sql: "SELECT `Policy ID`, MEASURE(`Total Sum Insured`) AS total_sum_insured, MEASURE(`Exposure Count`) AS exposure_count FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure GROUP BY `Policy ID` ORDER BY total_sum_insured DESC LIMIT 10"
+  tags: ["type:edge", "view:mv_mkgs_insurance_exposure", "measure:Total Sum Insured", "measure:Exposure Count", "dimension:mv_mkgs_insurance_exposure.Policy ID"]
+
+- id: a-039
+  question: "What are the sum insured, deductible and risk score of exposure EXP-000042?"
+  expected_sql: "SELECT `Exposure ID`, MEASURE(`Total Sum Insured`) AS sum_insured, MEASURE(`Total Deductible`) AS deductible, MEASURE(`Average Risk Score`) AS risk_score FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure WHERE `Exposure ID` = 'EXP-000042' GROUP BY `Exposure ID`"
+  tags: ["type:edge", "view:mv_mkgs_insurance_exposure", "measure:Total Sum Insured", "measure:Total Deductible", "measure:Average Risk Score", "dimension:Exposure ID"]
+
+- id: a-040
+  question: "How does the simple average risk score compare with the risk score weighted by sum insured across the whole book?"
+  expected_sql: "SELECT MEASURE(`Average Risk Score`) AS avg_risk_score, MEASURE(`Sum Insured Weighted Risk Score`) AS weighted_risk_score FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure"
+  tags: ["type:edge", "view:mv_mkgs_insurance_exposure", "measure:Average Risk Score", "measure:Sum Insured Weighted Risk Score"]
+
+- id: a-041
+  question: "For tankers and LNG carriers combined, what is the total sum insured and the average risk score?"
+  expected_sql: "SELECT MEASURE(`Total Sum Insured`) AS total_sum_insured, MEASURE(`Average Risk Score`) AS avg_risk_score FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure WHERE `Asset Type` IN ('Tanker', 'LNG Carrier')"
+  tags: ["type:filter", "view:mv_mkgs_insurance_exposure", "measure:Total Sum Insured", "measure:Average Risk Score", "dimension:Asset Type"]
+
+- id: a-042
+  question: "What is the TSI for container ships operating in Asia-Pacific?"
+  expected_sql: "SELECT MEASURE(`Total Sum Insured`) AS total_sum_insured FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure WHERE `Asset Type` = 'Container Ship' AND `Territory` = 'Asia-Pacific'"
+  tags: ["type:synonym", "view:mv_mkgs_insurance_exposure", "measure:Total Sum Insured", "dimension:Asset Type", "dimension:Territory"]

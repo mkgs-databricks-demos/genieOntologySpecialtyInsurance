@@ -1,0 +1,661 @@
+# View group: B (metric views: mv_mkgs_insurance_premium, mv_mkgs_insurance_renewals)
+# Session 10b, build run 491547792738296. Single-view questions only; cross-view questions are in cross_view.yml.
+# expected_sql checked SUCCEEDED on 2026-12-01 (rendered tokens, read-only); per-id states in group_b_notes.md
+
+# ---------------------------------------------------------------- mv_mkgs_insurance_premium
+- id: b-001
+  question: "What is our total gross premium written across the whole book?"
+  expected_sql: |
+    SELECT MEASURE(`Gross Written Premium`) AS gross_written_premium
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+  tags:
+    - type:simple
+    - view:mv_mkgs_insurance_premium
+    - measure:Gross Written Premium
+
+- id: b-002
+  question: "How much GWP did we write in UW year 2024?"
+  expected_sql: |
+    SELECT MEASURE(`Gross Written Premium`) AS gross_written_premium
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+    WHERE `Underwriting Year` = 2024
+  tags:
+    - type:synonym
+    - view:mv_mkgs_insurance_premium
+    - measure:Gross Written Premium
+    - dimension:Underwriting Year
+
+- id: b-003
+  question: "What is the cession rate on our Marine class of business?"
+  expected_sql: |
+    SELECT MEASURE(`Ceded Premium Ratio`) AS ceded_premium_ratio
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+    WHERE `Line of Business` = 'Marine'
+  tags:
+    - type:synonym
+    - view:mv_mkgs_insurance_premium
+    - measure:Ceded Premium Ratio
+    - dimension:Line of Business
+
+- id: b-004
+  question: "Break down Construction net written premium by sub line, largest first"
+  expected_sql: |
+    SELECT `Sub Line`, MEASURE(`Net Written Premium`) AS net_written_premium
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+    WHERE `Line of Business` = 'Construction'
+    GROUP BY ALL
+    ORDER BY net_written_premium DESC
+  tags:
+    - type:breakdown
+    - view:mv_mkgs_insurance_premium
+    - measure:Net Written Premium
+    - dimension:Sub Line
+    - dimension:Line of Business
+
+- id: b-005
+  question: "Which five brokers placed the most gross written premium with us?"
+  expected_sql: |
+    SELECT `Broker Name`, MEASURE(`Gross Written Premium`) AS gross_written_premium
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+    GROUP BY ALL
+    ORDER BY gross_written_premium DESC
+    LIMIT 5
+  tags:
+    - type:breakdown
+    - view:mv_mkgs_insurance_premium
+    - measure:Gross Written Premium
+    - dimension:Broker Name
+
+- id: b-006
+  question: "Who are our top 5 insureds by net written premium?"
+  expected_sql: |
+    SELECT `Cedant Name`, MEASURE(`Net Written Premium`) AS net_written_premium
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+    GROUP BY ALL
+    ORDER BY net_written_premium DESC
+    LIMIT 5
+  tags:
+    - type:breakdown
+    - view:mv_mkgs_insurance_premium
+    - measure:Net Written Premium
+    - dimension:Cedant Name
+
+- id: b-007
+  question: "How much gross premium sits on policies that are still active?"
+  expected_sql: |
+    SELECT MEASURE(`Gross Written Premium`) AS gross_written_premium
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+    WHERE `Policy Status` = 'Active'
+  tags:
+    - type:filter
+    - view:mv_mkgs_insurance_premium
+    - measure:Gross Written Premium
+    - dimension:Policy Status
+
+- id: b-008
+  question: "How much premium did we cede to reinsurers on renewed business compared with new business?"
+  expected_sql: |
+    SELECT `Is Renewal`, MEASURE(`Ceded Premium`) AS ceded_premium
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+    GROUP BY ALL
+    ORDER BY `Is Renewal`
+  tags:
+    - type:breakdown
+    - view:mv_mkgs_insurance_premium
+    - measure:Ceded Premium
+    - dimension:Is Renewal
+
+- id: b-009
+  question: "Show gross written premium month by month for policies incepting in 2025"
+  expected_sql: |
+    SELECT `Inception Month`, MEASURE(`Gross Written Premium`) AS gross_written_premium
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+    WHERE `Underwriting Year` = 2025
+    GROUP BY ALL
+    ORDER BY `Inception Month`
+  tags:
+    - type:time
+    - view:mv_mkgs_insurance_premium
+    - measure:Gross Written Premium
+    - dimension:Inception Month
+    - dimension:Underwriting Year
+
+- id: b-010
+  question: "How has the share of Aviation premium we keep net trended across underwriting years?"
+  expected_sql: |
+    SELECT `Underwriting Year`, MEASURE(`Retention Ratio`) AS retention_ratio
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+    WHERE `Line of Business` = 'Aviation'
+    GROUP BY ALL
+    ORDER BY `Underwriting Year`
+  tags:
+    - type:time
+    - view:mv_mkgs_insurance_premium
+    - measure:Retention Ratio
+    - dimension:Underwriting Year
+    - dimension:Line of Business
+
+- id: b-011
+  question: "For each country of risk, what fraction of gross premium do we retain after reinsurance?"
+  expected_sql: |
+    SELECT `Country of Risk`, MEASURE(`Retention Ratio`) AS retention_ratio
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+    GROUP BY ALL
+    ORDER BY retention_ratio DESC
+  tags:
+    - type:ratio
+    - view:mv_mkgs_insurance_premium
+    - measure:Retention Ratio
+    - dimension:Country of Risk
+
+- id: b-012
+  question: "Rank lead carriers by the share of gross premium ceded, lowest first"
+  expected_sql: |
+    SELECT `Carrier Name`, MEASURE(`Ceded Premium Ratio`) AS ceded_premium_ratio
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+    GROUP BY ALL
+    ORDER BY ceded_premium_ratio ASC
+  tags:
+    - type:ratio
+    - view:mv_mkgs_insurance_premium
+    - measure:Ceded Premium Ratio
+    - dimension:Carrier Name
+
+- id: b-013
+  question: "How many distinct policies are on the books?"
+  expected_sql: |
+    SELECT MEASURE(`Policy Count`) AS policy_count
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+  tags:
+    - type:simple
+    - view:mv_mkgs_insurance_premium
+    - measure:Policy Count
+
+- id: b-014
+  question: "How many policy records do we hold compared with the number of unique policy identifiers?"
+  expected_sql: |
+    SELECT MEASURE(`Policy Row Count`) AS policy_rows, MEASURE(`Policy Count`) AS distinct_policies
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+  tags:
+    - type:edge
+    - view:mv_mkgs_insurance_premium
+    - measure:Policy Row Count
+    - measure:Policy Count
+    - kpi:data_quality
+
+- id: b-015
+  question: "Which policy numbers appear on more than one policy row, and how many rows does each have?"
+  expected_sql: |
+    SELECT `Policy ID`, MEASURE(`Policy Row Count`) AS policy_rows
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+    GROUP BY ALL
+    HAVING policy_rows > 1
+    ORDER BY policy_rows DESC
+  tags:
+    - type:edge
+    - view:mv_mkgs_insurance_premium
+    - measure:Policy Row Count
+    - dimension:Policy ID
+    - kpi:data_quality
+
+- id: b-016
+  question: "What is the average gross premium per distinct policy in each line of business?"
+  expected_sql: |
+    SELECT `Line of Business`, MEASURE(`Average Gross Written Premium per Policy`) AS avg_gwp_per_policy
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+    GROUP BY ALL
+    ORDER BY avg_gwp_per_policy DESC
+  tags:
+    - type:ratio
+    - view:mv_mkgs_insurance_premium
+    - measure:Average Gross Written Premium per Policy
+    - dimension:Line of Business
+
+- id: b-017
+  question: "How much gross premium came from policies originally denominated in sterling (GBP)?"
+  expected_sql: |
+    SELECT MEASURE(`Gross Written Premium`) AS gross_written_premium
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+    WHERE `Original Currency` = 'GBP'
+  tags:
+    - type:filter
+    - view:mv_mkgs_insurance_premium
+    - measure:Gross Written Premium
+    - dimension:Original Currency
+
+- id: b-018
+  question: "How many policies incepted in the second quarter of 2023, and how much gross premium did they write?"
+  expected_sql: |
+    SELECT MEASURE(`Policy Count`) AS policy_count, MEASURE(`Gross Written Premium`) AS gross_written_premium
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+    WHERE `Inception Date` BETWEEN DATE'2023-04-01' AND DATE'2023-06-30'
+  tags:
+    - type:time
+    - view:mv_mkgs_insurance_premium
+    - measure:Policy Count
+    - measure:Gross Written Premium
+    - dimension:Inception Date
+
+- id: b-019
+  question: "How much gross premium is on policies expiring in December 2026?"
+  expected_sql: |
+    SELECT MEASURE(`Gross Written Premium`) AS gross_written_premium
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+    WHERE `Expiry Date` BETWEEN DATE'2026-12-01' AND DATE'2026-12-31'
+  tags:
+    - type:filter
+    - view:mv_mkgs_insurance_premium
+    - measure:Gross Written Premium
+    - dimension:Expiry Date
+
+- id: b-020
+  question: "Which placing broker brought in the most NWP on Japanese risks?"
+  expected_sql: |
+    SELECT `Broker Name`, MEASURE(`Net Written Premium`) AS net_written_premium
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+    WHERE `Country of Risk` = 'JP'
+    GROUP BY ALL
+    ORDER BY net_written_premium DESC
+    LIMIT 1
+  tags:
+    - type:synonym
+    - view:mv_mkgs_insurance_premium
+    - measure:Net Written Premium
+    - dimension:Broker Name
+    - dimension:Country of Risk
+
+- id: b-021
+  question: "Show gross, net and ceded premium for each policy status"
+  expected_sql: |
+    SELECT `Policy Status`,
+           MEASURE(`Gross Written Premium`) AS gross_written_premium,
+           MEASURE(`Net Written Premium`) AS net_written_premium,
+           MEASURE(`Ceded Premium`) AS ceded_premium
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+    GROUP BY ALL
+    ORDER BY `Policy Status`
+  tags:
+    - type:breakdown
+    - view:mv_mkgs_insurance_premium
+    - measure:Gross Written Premium
+    - measure:Net Written Premium
+    - measure:Ceded Premium
+    - dimension:Policy Status
+
+- id: b-022
+  question: "What share of premium was ceded on cancelled Construction policies from underwriting year 2022?"
+  expected_sql: |
+    SELECT MEASURE(`Ceded Premium Ratio`) AS ceded_premium_ratio
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+    WHERE `Policy Status` = 'Cancelled'
+      AND `Line of Business` = 'Construction'
+      AND `Underwriting Year` = 2022
+  tags:
+    - type:edge
+    - view:mv_mkgs_insurance_premium
+    - measure:Ceded Premium Ratio
+    - dimension:Policy Status
+    - dimension:Line of Business
+    - dimension:Underwriting Year
+
+- id: b-023
+  question: "How did gross written premium change year over year by underwriting year?"
+  expected_sql: |
+    SELECT `Underwriting Year`, gross_written_premium,
+           gross_written_premium - LAG(gross_written_premium) OVER (ORDER BY `Underwriting Year`) AS yoy_change
+    FROM (
+      SELECT `Underwriting Year`, MEASURE(`Gross Written Premium`) AS gross_written_premium
+      FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+      GROUP BY ALL
+    )
+    ORDER BY `Underwriting Year`
+  tags:
+    - type:time
+    - view:mv_mkgs_insurance_premium
+    - measure:Gross Written Premium
+    - dimension:Underwriting Year
+
+- id: b-024
+  question: "What is the average premium per policy for the Hull sub-class?"
+  expected_sql: |
+    SELECT MEASURE(`Average Gross Written Premium per Policy`) AS avg_gwp_per_policy
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
+    WHERE `Sub Line` = 'Hull'
+  tags:
+    - type:synonym
+    - view:mv_mkgs_insurance_premium
+    - measure:Average Gross Written Premium per Policy
+    - dimension:Sub Line
+
+# ---------------------------------------------------------------- mv_mkgs_insurance_renewals
+- id: b-025
+  question: "How many renewals are in the renewal pipeline in total?"
+  expected_sql: |
+    SELECT MEASURE(`Renewal Count`) AS renewal_count
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals
+  tags:
+    - type:simple
+    - view:mv_mkgs_insurance_renewals
+    - measure:Renewal Count
+
+- id: b-026
+  question: "How many 2025 renewals are in each renewal status?"
+  expected_sql: |
+    SELECT `Renewal Status`, MEASURE(`Renewal Count`) AS renewal_count
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals
+    WHERE `Renewal Year` = 2025
+    GROUP BY ALL
+    ORDER BY renewal_count DESC
+  tags:
+    - type:breakdown
+    - view:mv_mkgs_insurance_renewals
+    - measure:Renewal Count
+    - dimension:Renewal Status
+    - dimension:Renewal Year
+
+- id: b-027
+  question: "What was our policy retention for renewals due in 2024?"
+  expected_sql: |
+    SELECT MEASURE(`Renewal Retention Rate (All Renewals)`) AS renewal_retention_rate
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals
+    WHERE `Renewal Year` = 2024
+  tags:
+    - type:synonym
+    - view:mv_mkgs_insurance_renewals
+    - measure:Renewal Retention Rate (All Renewals)
+    - dimension:Renewal Year
+
+- id: b-028
+  question: "Of the renewals that reached a final outcome, what share did we bind in each renewal year?"
+  expected_sql: |
+    SELECT `Renewal Year`, MEASURE(`Renewal Retention Rate (Decided Renewals)`) AS decided_retention_rate
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals
+    GROUP BY ALL
+    ORDER BY `Renewal Year`
+  tags:
+    - type:ratio
+    - view:mv_mkgs_insurance_renewals
+    - measure:Renewal Retention Rate (Decided Renewals)
+    - dimension:Renewal Year
+
+- id: b-029
+  question: "How many renewals have we lost to each competitor?"
+  expected_sql: |
+    SELECT `Competing Carrier`, MEASURE(`Lost to Competitor Count`) AS lost_to_competitor
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals
+    GROUP BY ALL
+    ORDER BY lost_to_competitor DESC
+  tags:
+    - type:breakdown
+    - view:mv_mkgs_insurance_renewals
+    - measure:Lost to Competitor Count
+    - dimension:Competing Carrier
+
+- id: b-030
+  question: "For renewals where no competing carrier was recorded, how many are there and what is their retention rate?"
+  expected_sql: |
+    SELECT MEASURE(`Renewal Count`) AS renewal_count,
+           MEASURE(`Renewal Retention Rate (All Renewals)`) AS renewal_retention_rate
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals
+    WHERE `Competing Carrier` = 'Unknown'
+  tags:
+    - type:edge
+    - view:mv_mkgs_insurance_renewals
+    - measure:Renewal Count
+    - measure:Renewal Retention Rate (All Renewals)
+    - dimension:Competing Carrier
+
+- id: b-031
+  question: "How much premium is expiring across all renewals?"
+  expected_sql: |
+    SELECT MEASURE(`Expiring Premium`) AS expiring_premium
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals
+  tags:
+    - type:simple
+    - view:mv_mkgs_insurance_renewals
+    - measure:Expiring Premium
+
+- id: b-032
+  question: "For 2026 renewals, how does quoted GWP compare with prior GWP?"
+  expected_sql: |
+    SELECT MEASURE(`Quoted Renewal Premium`) AS quoted_renewal_premium,
+           MEASURE(`Expiring Premium`) AS expiring_premium
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals
+    WHERE `Renewal Year` = 2026
+  tags:
+    - type:synonym
+    - view:mv_mkgs_insurance_renewals
+    - measure:Quoted Renewal Premium
+    - measure:Expiring Premium
+    - dimension:Renewal Year
+
+- id: b-033
+  question: "What percentage of expiring premium did we keep through bound renewals, by the broker's placement recommendation?"
+  expected_sql: |
+    SELECT `Broker Recommendation`, MEASURE(`Premium Renewal Retention Rate`) AS premium_retention_rate
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals
+    GROUP BY ALL
+    ORDER BY premium_retention_rate DESC
+  tags:
+    - type:ratio
+    - view:mv_mkgs_insurance_renewals
+    - measure:Premium Renewal Retention Rate
+    - dimension:Broker Recommendation
+
+- id: b-034
+  question: "How much renewed premium did we bind on 2023 renewals?"
+  expected_sql: |
+    SELECT MEASURE(`Bound Renewal Premium`) AS bound_renewal_premium
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals
+    WHERE `Renewal Year` = 2023
+  tags:
+    - type:synonym
+    - view:mv_mkgs_insurance_renewals
+    - measure:Bound Renewal Premium
+    - dimension:Renewal Year
+
+- id: b-035
+  question: "How much did premium change at renewal, quoted versus expiring, in each renewal year?"
+  expected_sql: |
+    SELECT `Renewal Year`, MEASURE(`Gross Premium Change at Renewal`) AS premium_change
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals
+    GROUP BY ALL
+    ORDER BY `Renewal Year`
+  tags:
+    - type:time
+    - view:mv_mkgs_insurance_renewals
+    - measure:Gross Premium Change at Renewal
+    - dimension:Renewal Year
+
+- id: b-036
+  question: "What is the RARC on renewals where the broker recommended we shop the account?"
+  expected_sql: |
+    SELECT MEASURE(`Risk Adjusted Rate Change`) AS risk_adjusted_rate_change
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals
+    WHERE `Broker Recommendation` = 'Shop'
+  tags:
+    - type:synonym
+    - view:mv_mkgs_insurance_renewals
+    - measure:Risk Adjusted Rate Change
+    - dimension:Broker Recommendation
+
+- id: b-037
+  question: "How did the premium-weighted exposure change at renewal move quarter by quarter in 2025?"
+  expected_sql: |
+    SELECT DATE_TRUNC('QUARTER', `Renewal Month`) AS renewal_quarter,
+           MEASURE(`Exposure Change`) AS exposure_change
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals
+    WHERE `Renewal Year` = 2025
+    GROUP BY ALL
+    ORDER BY renewal_quarter
+  tags:
+    - type:time
+    - view:mv_mkgs_insurance_renewals
+    - measure:Exposure Change
+    - dimension:Renewal Month
+    - dimension:Renewal Year
+
+- id: b-038
+  question: "What is the premium-weighted three-year loss history of renewals in each renewal status?"
+  expected_sql: |
+    SELECT `Renewal Status`, MEASURE(`Weighted Prior Three Year Loss Ratio`) AS weighted_prior_3yr_loss_ratio
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals
+    GROUP BY ALL
+    ORDER BY weighted_prior_3yr_loss_ratio DESC
+  tags:
+    - type:breakdown
+    - view:mv_mkgs_insurance_renewals
+    - measure:Weighted Prior Three Year Loss Ratio
+    - dimension:Renewal Status
+
+- id: b-039
+  question: "By prior loss ratio band, how many renewals, how many bound, and what was the bind rate on decided renewals?"
+  expected_sql: |
+    SELECT `Prior Three Year Loss Ratio Band`,
+           MEASURE(`Renewal Count`) AS renewal_count,
+           MEASURE(`Bound Renewal Count`) AS bound_renewal_count,
+           MEASURE(`Renewal Retention Rate (Decided Renewals)`) AS decided_retention_rate
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals
+    GROUP BY ALL
+    ORDER BY `Prior Three Year Loss Ratio Band`
+  tags:
+    - type:breakdown
+    - view:mv_mkgs_insurance_renewals
+    - measure:Renewal Count
+    - measure:Bound Renewal Count
+    - measure:Renewal Retention Rate (Decided Renewals)
+    - dimension:Prior Three Year Loss Ratio Band
+
+- id: b-040
+  question: "How many renewals with a prior three-year loss ratio of 60% or more did we lose to a competitor?"
+  expected_sql: |
+    SELECT MEASURE(`Lost to Competitor Count`) AS lost_to_competitor
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals
+    WHERE `Prior Three Year Loss Ratio Band` = '60% and over'
+  tags:
+    - type:filter
+    - view:mv_mkgs_insurance_renewals
+    - measure:Lost to Competitor Count
+    - dimension:Prior Three Year Loss Ratio Band
+
+- id: b-041
+  question: "How many renewals did we bind each month in 2026?"
+  expected_sql: |
+    SELECT `Renewal Month`, MEASURE(`Bound Renewal Count`) AS bound_renewal_count
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals
+    WHERE `Renewal Year` = 2026
+    GROUP BY ALL
+    ORDER BY `Renewal Month`
+  tags:
+    - type:time
+    - view:mv_mkgs_insurance_renewals
+    - measure:Bound Renewal Count
+    - dimension:Renewal Month
+    - dimension:Renewal Year
+
+- id: b-042
+  question: "How many renewals were due in the first two weeks of January 2024?"
+  expected_sql: |
+    SELECT MEASURE(`Renewal Count`) AS renewal_count
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals
+    WHERE `Renewal Date` BETWEEN DATE'2024-01-01' AND DATE'2024-01-14'
+  tags:
+    - type:filter
+    - view:mv_mkgs_insurance_renewals
+    - measure:Renewal Count
+    - dimension:Renewal Date
+
+- id: b-043
+  question: "Which five expiring policies have the most renewal records?"
+  expected_sql: |
+    SELECT `Policy ID`, MEASURE(`Renewal Count`) AS renewal_count
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals
+    GROUP BY ALL
+    ORDER BY renewal_count DESC
+    LIMIT 5
+  tags:
+    - type:edge
+    - view:mv_mkgs_insurance_renewals
+    - measure:Renewal Count
+    - dimension:Policy ID
+    - kpi:data_quality
+
+- id: b-044
+  question: "What is the status and quoted premium on renewal RNW-001080?"
+  expected_sql: |
+    SELECT `Renewal ID`, `Renewal Status`, MEASURE(`Quoted Renewal Premium`) AS quoted_renewal_premium
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals
+    WHERE `Renewal ID` = 'RNW-001080'
+    GROUP BY ALL
+  tags:
+    - type:filter
+    - view:mv_mkgs_insurance_renewals
+    - measure:Quoted Renewal Premium
+    - dimension:Renewal ID
+    - dimension:Renewal Status
+
+- id: b-045
+  question: "For each renewal year, compare retention over all renewals with retention over decided renewals only"
+  expected_sql: |
+    SELECT `Renewal Year`,
+           MEASURE(`Renewal Retention Rate (All Renewals)`) AS retention_all,
+           MEASURE(`Renewal Retention Rate (Decided Renewals)`) AS retention_decided
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals
+    GROUP BY ALL
+    ORDER BY `Renewal Year`
+  tags:
+    - type:ratio
+    - view:mv_mkgs_insurance_renewals
+    - measure:Renewal Retention Rate (All Renewals)
+    - measure:Renewal Retention Rate (Decided Renewals)
+    - dimension:Renewal Year
+
+- id: b-046
+  question: "On renewals we lost to Munich Re Specialty, what were the rate change and exposure change?"
+  expected_sql: |
+    SELECT MEASURE(`Risk Adjusted Rate Change`) AS risk_adjusted_rate_change,
+           MEASURE(`Exposure Change`) AS exposure_change
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals
+    WHERE `Competing Carrier` = 'Munich Re Specialty'
+      AND `Renewal Status` = 'Lost to Competitor'
+  tags:
+    - type:filter
+    - view:mv_mkgs_insurance_renewals
+    - measure:Risk Adjusted Rate Change
+    - measure:Exposure Change
+    - dimension:Competing Carrier
+    - dimension:Renewal Status
+
+- id: b-047
+  question: "For 2025, how many renewals reached a final decision and how many were lost to competitors, by broker recommendation?"
+  expected_sql: |
+    SELECT `Broker Recommendation`,
+           MEASURE(`Decided Renewal Count`) AS decided_renewal_count,
+           MEASURE(`Lost to Competitor Count`) AS lost_to_competitor
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals
+    WHERE `Renewal Year` = 2025
+    GROUP BY ALL
+    ORDER BY `Broker Recommendation`
+  tags:
+    - type:breakdown
+    - view:mv_mkgs_insurance_renewals
+    - measure:Decided Renewal Count
+    - measure:Lost to Competitor Count
+    - dimension:Broker Recommendation
+    - dimension:Renewal Year
+
+- id: b-048
+  question: "Which month of 2024 saw the biggest premium increase at renewal?"
+  expected_sql: |
+    SELECT `Renewal Month`, MEASURE(`Gross Premium Change at Renewal`) AS premium_change
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals
+    WHERE `Renewal Year` = 2024
+    GROUP BY ALL
+    ORDER BY premium_change DESC
+    LIMIT 1
+  tags:
+    - type:time
+    - view:mv_mkgs_insurance_renewals
+    - measure:Gross Premium Change at Renewal
+    - dimension:Renewal Month
+    - dimension:Renewal Year
