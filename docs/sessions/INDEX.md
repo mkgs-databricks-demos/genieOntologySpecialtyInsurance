@@ -2,6 +2,7 @@
 
 Reverse-chronological.
 
+* [2026-12-01 — Wave 13 / session 17 — Tuning Iteration 6 (Conditional) & Tuning Summary (edit, pass; converged at iteration 4)](2026-12-01_w13-17-tuning-iteration-6-converged-summary.md)
 * [2026-12-01 — Wave 12 / session 16 — Tuning Iteration 5 (Conditional, MV-First) (edit, pass; converged at iteration 4)](2026-12-01_w12-16-tuning-iteration-5-converged.md)
 * [2026-12-01 — Wave 11 / session 15 — Tuning Iteration 4 (Conditional, MV-First) (edit, pass)](2026-12-01_w11-15-tuning-iteration-04.md)
 * [2026-12-01 — Wave 10 / session 14 — Tuning Iteration 3 (MV-First) (edit, pass)](2026-12-01_w10-14-tuning-iteration-03.md)
