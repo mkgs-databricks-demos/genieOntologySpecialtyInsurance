@@ -2,5 +2,8 @@
 
 Reverse-chronological.
 
+* [2026-12-01 — Wave 1 / session 04 — Deep EDA & Join Cardinality (edit, pass)](2026-12-01_w1-04-deep-eda.md)
+* [2026-12-01 — Wave 1 / session 03 — Supplemental Context Extraction (edit, pass)](2026-12-01_w1-03-supplemental-context.md)
+* [2026-12-01 — Wave 1 / session 02 — Domain Research & Glossary (edit, pass)](2026-12-01_w1-02-domain-research.md)
 * [2026-12-01 — Wave 0 / session 01 — Inputs Check & Report (edit, pass)](2026-12-01_w0-01-inputs-check.md)
 * [2026-12-01 — Parameterize synthetic data notebook and scaffold the SDK project](2026-12-01_parameterize-data-and-scaffold.md)
