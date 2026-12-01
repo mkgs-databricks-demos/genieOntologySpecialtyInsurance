@@ -2,6 +2,7 @@
 
 Reverse-chronological.
 
+* [2026-12-01 — Wave 2 / session 05 — Metric View YAML Synthesis (edit, pass)](2026-12-01_w2-05-metric-view-synthesis.md)
 * [2026-12-01 — Wave 1 / session 04 — Deep EDA & Join Cardinality (edit, pass)](2026-12-01_w1-04-deep-eda.md)
 * [2026-12-01 — Wave 1 / session 03 — Supplemental Context Extraction (edit, pass)](2026-12-01_w1-03-supplemental-context.md)
 * [2026-12-01 — Wave 1 / session 02 — Domain Research & Glossary (edit, pass)](2026-12-01_w1-02-domain-research.md)

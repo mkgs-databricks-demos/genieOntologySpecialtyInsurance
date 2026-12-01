@@ -1,0 +1,91 @@
+# subdomain: underwriting
+# Exposure-grain insured value metrics. One row of source = one insured asset exposure (exposure_id verified unique).
+# data_model_summary.md: exposures -> policies on policy_id verified_cardinality many_to_many
+# -> no join here; Premium to Sum Insured Rate needs that join and is not modeled until the policies grain is fixed.
+version: 1.1
+comment: "Insured exposure metrics for specialty insurance assets (vessels, aircraft, construction projects): sum insured, deductible and risk score. Amounts in USD."
+
+source: ${source_catalog}.${source_schema}.exposures
+
+dimensions:
+  - name: Exposure ID
+    expr: source.exposure_id
+    comment: "Unique exposure identifier."
+  - name: Policy ID
+    expr: source.policy_id
+    comment: "Policy covering the exposure."
+  - name: Asset Type
+    expr: source.asset_type
+    comment: "Type of insured asset (for example Container Ship, Business Jet, Bridge, Satellite)."
+    synonyms:
+      - asset class
+      - risk type
+  - name: Territory
+    expr: source.territory
+    comment: "Primary operating territory or region. Mixed granularity labels (regions, seas, Global, LEO); not a hierarchy."
+    synonyms:
+      - region
+      - operating territory
+  - name: Classification Society
+    expr: source.classification
+    comment: "Classification society or rating (DNV, Bureau Veritas, Lloyds Register, ABS, ClassNK)."
+    synonyms:
+      - classification
+      - class society
+  - name: Risk Score Band
+    expr: CASE WHEN source.risk_score < 4 THEN 'Low (1-3.9)' WHEN source.risk_score < 7 THEN 'Medium (4-6.9)' ELSE 'High (7-10)' END
+    comment: "Band of the internal risk score (1.0 low .. 10.0 high)."
+    synonyms:
+      - risk rating band
+
+measures:
+  - name: Exposure Count
+    expr: COUNT(1)
+    comment: "Number of insured asset exposures."
+    synonyms:
+      - number of exposures
+      - insured asset count
+  - name: Insured Policy Count
+    expr: COUNT(DISTINCT source.policy_id)
+    comment: "Number of distinct policies with at least one exposure."
+  - name: Total Sum Insured
+    expr: SUM(source.sum_insured)
+    comment: "Total sum insured in USD."
+    synonyms:
+      - TSI
+      - total sum insured
+      - insured value
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Average Sum Insured
+    expr: MEASURE(`Total Sum Insured`) / NULLIF(MEASURE(`Exposure Count`), 0)
+    comment: "Average sum insured per exposure in USD."
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Total Deductible
+    expr: SUM(source.deductible)
+    comment: "Sum of deductibles in USD."
+    synonyms:
+      - excess
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Deductible to Sum Insured Ratio
+    expr: MEASURE(`Total Deductible`) / NULLIF(MEASURE(`Total Sum Insured`), 0)
+    comment: "Total deductible divided by total sum insured, ratio of sums. Fraction 0-1."
+    format:
+      type: percentage
+  - name: Average Risk Score
+    expr: AVG(source.risk_score)
+    comment: "Average internal risk score per exposure (1.0 low .. 10.0 high); a score, never summed."
+    synonyms:
+      - risk score
+      - average risk rating
+  - name: Sum Insured Weighted Risk Score
+    expr: SUM(source.risk_score * source.sum_insured) / NULLIF(SUM(source.sum_insured), 0)
+    comment: "Risk score weighted by sum insured (1.0 low .. 10.0 high)."

@@ -1,0 +1,178 @@
+# subdomain: underwriting
+# Policy-row-grain written premium and reinsurance metrics. One row of source = one policies row.
+# data_model_summary.md: policies.policy_id is not unique (7 keys repeat 305-353 times), so
+# policy counts use COUNT(DISTINCT policy_id). No joins: claims/exposures/renewals -> policies
+# are verified many_to_many, so loss ratio and premium-to-sum-insured KPIs are not modeled here.
+version: 1.1
+comment: "Written premium and reinsurance metrics for specialty insurance policies (Marine, Aviation, Construction). One source row per policies row; all amounts in USD. Ratios are ratios of sums (fraction 0-1)."
+
+source: ${source_catalog}.${source_schema}.policies
+
+dimensions:
+  - name: Policy ID
+    expr: source.policy_id
+    comment: "Policy identifier. Not unique in the source today (data quality flag); use Policy Count for distinct policies."
+  - name: Line of Business
+    expr: source.line_of_business
+    comment: "Specialty line: Marine, Aviation or Construction."
+    synonyms:
+      - class of business
+      - LOB
+      - specialty line
+  - name: Sub Line
+    expr: source.sub_line
+    comment: "Sub-specialty within the line of business (for example Hull, Cargo, Airlines, CAR/EAR)."
+    synonyms:
+      - sub line of business
+      - sub-class
+  - name: Cedant Name
+    expr: source.cedant_name
+    comment: "Insured entity (cedant)."
+    synonyms:
+      - cedant
+      - ceding company
+      - insured entity
+  - name: Broker Name
+    expr: source.broker_name
+    comment: "Placing broker."
+    synonyms:
+      - placing broker
+      - broker
+  - name: Carrier Name
+    expr: source.carrier_name
+    comment: "Lead carrier (insurer) on the policy."
+    synonyms:
+      - lead carrier
+      - insurer
+      - lead market
+  - name: Country of Risk
+    expr: source.country_code
+    comment: "Country of risk, ISO 3166-1 alpha-2 code."
+    synonyms:
+      - country
+      - risk country
+  - name: Original Currency
+    expr: source.currency
+    comment: "Original currency code of the policy (ISO 4217). Amounts are already stored in USD; do not convert with this."
+  - name: Policy Status
+    expr: source.policy_status
+    comment: "Active, Expired or Cancelled."
+    synonyms:
+      - contract status
+  - name: Is Renewal
+    expr: source.renewal_flag
+    comment: "True if the policy renews a prior policy."
+    synonyms:
+      - renewal flag
+      - renewed business
+  - name: Inception Date
+    expr: source.inception_date
+    comment: "Policy inception (start) date."
+    format:
+      type: date
+      date_format: year_month_day
+  - name: Expiry Date
+    expr: source.expiry_date
+    comment: "Policy expiry date (inception + 365 days)."
+    format:
+      type: date
+      date_format: year_month_day
+  - name: Inception Month
+    expr: DATE_TRUNC('MONTH', source.inception_date)
+    comment: "Month of policy inception."
+  - name: Underwriting Year
+    expr: YEAR(source.inception_date)
+    comment: "Underwriting year = calendar year of policy inception."
+    synonyms:
+      - year of account
+      - UW year
+
+measures:
+  - name: Policy Count
+    expr: COUNT(DISTINCT source.policy_id)
+    comment: "Number of distinct policy identifiers."
+    synonyms:
+      - number of policies
+  - name: Policy Row Count
+    expr: COUNT(1)
+    comment: "Number of policies rows. Differs from Policy Count while policy_id is duplicated in the source."
+  - name: Gross Written Premium
+    expr: SUM(source.gwp)
+    comment: "Gross written premium in USD, before reinsurance."
+    synonyms:
+      - GWP
+      - gross premium written
+      - gross premiums written
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Net Written Premium
+    expr: SUM(source.nwp)
+    comment: "Net written premium in USD, after premium ceded to reinsurers (GWP minus ceded premium)."
+    synonyms:
+      - NWP
+      - net premium written
+      - net premiums written
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Ceded Premium
+    expr: SUM(source.ceded_premium)
+    comment: "Premium ceded to reinsurers in USD."
+    synonyms:
+      - outward reinsurance premium
+      - reinsurance premium ceded
+      - RI spend
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Ceded Premium Ratio
+    expr: MEASURE(`Ceded Premium`) / NULLIF(MEASURE(`Gross Written Premium`), 0)
+    comment: "Ceded premium divided by gross written premium, ratio of sums. Fraction 0-1."
+    synonyms:
+      - cession rate
+      - reinsurance cession ratio
+      - outward reinsurance spend ratio
+    format:
+      type: percentage
+  - name: Retention Ratio
+    expr: MEASURE(`Net Written Premium`) / NULLIF(MEASURE(`Gross Written Premium`), 0)
+    comment: "Net written premium divided by gross written premium, ratio of sums (never an average of the per-row retention_ratio column). Fraction 0-1."
+    synonyms:
+      - net retention ratio
+      - NWP to GWP ratio
+      - premium retention ratio
+    format:
+      type: percentage
+  - name: Average Gross Written Premium per Policy
+    expr: MEASURE(`Gross Written Premium`) / NULLIF(MEASURE(`Policy Count`), 0)
+    comment: "Gross written premium in USD per distinct policy."
+    synonyms:
+      - average premium
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+
+# Materialization: headline-KPI view (GWP, ceded premium ratio are key metrics in sdk_config domain_context).
+materialization:
+  mode: relaxed
+  schedule: every 6 hours
+  materialized_views:
+    - name: premium_by_line_year
+      type: aggregated
+      dimensions:
+        - Line of Business
+        - Sub Line
+        - Underwriting Year
+      measures:
+        - Gross Written Premium
+        - Net Written Premium
+        - Ceded Premium
+        - Policy Row Count
+      refresh_policy: auto
+      cluster_by:
+        auto: true

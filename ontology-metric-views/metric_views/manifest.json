@@ -1,0 +1,26 @@
+[
+  {
+    "name": "mv_mkgs_insurance_claims",
+    "yaml_path": "metric_views/mkgs_insurance/mv_mkgs_insurance_claims.yml",
+    "domain": "mkgs_insurance",
+    "subdomain": "claims"
+  },
+  {
+    "name": "mv_mkgs_insurance_exposure",
+    "yaml_path": "metric_views/mkgs_insurance/mv_mkgs_insurance_exposure.yml",
+    "domain": "mkgs_insurance",
+    "subdomain": "underwriting"
+  },
+  {
+    "name": "mv_mkgs_insurance_premium",
+    "yaml_path": "metric_views/mkgs_insurance/mv_mkgs_insurance_premium.yml",
+    "domain": "mkgs_insurance",
+    "subdomain": "underwriting"
+  },
+  {
+    "name": "mv_mkgs_insurance_renewals",
+    "yaml_path": "metric_views/mkgs_insurance/mv_mkgs_insurance_renewals.yml",
+    "domain": "mkgs_insurance",
+    "subdomain": "renewals"
+  }
+]

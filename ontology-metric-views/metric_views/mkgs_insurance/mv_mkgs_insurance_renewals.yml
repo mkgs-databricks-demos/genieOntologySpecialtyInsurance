@@ -1,0 +1,172 @@
+# subdomain: renewals
+# Renewal-grain pipeline and pricing metrics. One row of source = one renewal (renewal_id verified unique).
+# data_model_summary.md: renewals -> policies on policy_id verified_cardinality many_to_many
+# -> no join here.
+# owner decision pending: renewal retention basis (all renewals vs decided renewals excluding Quoted); both exposed.
+version: 1.1
+comment: "Renewal pipeline metrics for specialty insurance: retention, premium change, premium-weighted rate and exposure change. Amounts in USD; ratios are ratios of sums (fraction 0-1). Bound is treated as the renewed outcome."
+
+source: ${source_catalog}.${source_schema}.renewals
+
+dimensions:
+  - name: Renewal ID
+    expr: source.renewal_id
+    comment: "Unique renewal identifier."
+  - name: Policy ID
+    expr: source.policy_id
+    comment: "Expiring policy being renewed."
+  - name: Renewal Status
+    expr: source.renewal_status
+    comment: "Quoted, Bound, Declined or Lost to Competitor. Bound = renewed."
+    synonyms:
+      - renewal outcome
+      - renewal stage
+  - name: Competing Carrier
+    expr: COALESCE(source.competing_carrier, 'Unknown')
+    comment: "Primary competing carrier if known; 'Unknown' when not recorded."
+    synonyms:
+      - competitor
+  - name: Broker Recommendation
+    expr: source.broker_recommendation
+    comment: "Broker's placement recommendation: Renew, Shop or Restructure."
+    synonyms:
+      - placement recommendation
+  - name: Prior Three Year Loss Ratio Band
+    expr: CASE WHEN source.loss_ratio_prior_3yr < 0.4 THEN 'Under 40%' WHEN source.loss_ratio_prior_3yr < 0.6 THEN '40-60%' ELSE '60% and over' END
+    comment: "Band of the expiring account's prior three-year loss ratio."
+    synonyms:
+      - loss history band
+  - name: Renewal Date
+    expr: source.renewal_date
+    comment: "Target renewal date (expiry of the expiring policy)."
+    format:
+      type: date
+      date_format: year_month_day
+  - name: Renewal Month
+    expr: DATE_TRUNC('MONTH', source.renewal_date)
+    comment: "Month of the target renewal date."
+  - name: Renewal Year
+    expr: YEAR(source.renewal_date)
+    comment: "Calendar year of the target renewal date."
+
+measures:
+  - name: Renewal Count
+    expr: COUNT(1)
+    comment: "Number of renewals in the pipeline (all statuses)."
+    synonyms:
+      - expiring count
+      - number of renewals
+  - name: Bound Renewal Count
+    expr: COUNT(1) FILTER (WHERE source.renewal_status = 'Bound')
+    comment: "Renewals with status Bound (renewed)."
+    synonyms:
+      - renewed count
+  - name: Decided Renewal Count
+    expr: COUNT(1) FILTER (WHERE source.renewal_status <> 'Quoted')
+    comment: "Renewals with a final outcome (Bound, Declined or Lost to Competitor); excludes Quoted."
+  - name: Lost to Competitor Count
+    expr: COUNT(1) FILTER (WHERE source.renewal_status = 'Lost to Competitor')
+    comment: "Renewals lost to a competing carrier."
+  - name: Renewal Retention Rate (All Renewals)
+    expr: MEASURE(`Bound Renewal Count`) / NULLIF(MEASURE(`Renewal Count`), 0)
+    comment: "Bound renewals divided by all renewals including those still Quoted. Fraction 0-1."
+    synonyms:
+      - retention rate
+      - renewal rate
+      - policy retention
+    format:
+      type: percentage
+  - name: Renewal Retention Rate (Decided Renewals)
+    expr: MEASURE(`Bound Renewal Count`) / NULLIF(MEASURE(`Decided Renewal Count`), 0)
+    comment: "Bound renewals divided by renewals with a final outcome (excludes Quoted). Fraction 0-1."
+    format:
+      type: percentage
+  - name: Expiring Premium
+    expr: SUM(source.prior_gwp)
+    comment: "Gross written premium of the expiring policies in USD."
+    synonyms:
+      - prior GWP
+      - expiring GWP
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Quoted Renewal Premium
+    expr: SUM(source.quoted_gwp)
+    comment: "Quoted renewal gross written premium in USD (all statuses)."
+    synonyms:
+      - quoted GWP
+      - renewal premium
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Bound Renewal Premium
+    expr: SUM(source.quoted_gwp) FILTER (WHERE source.renewal_status = 'Bound')
+    comment: "Quoted renewal GWP in USD on Bound renewals."
+    synonyms:
+      - renewed premium
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Premium Renewal Retention Rate
+    expr: MEASURE(`Bound Renewal Premium`) / NULLIF(MEASURE(`Expiring Premium`), 0)
+    comment: "Bound renewal premium divided by expiring premium of all renewals. Fraction (can exceed 1 with rate increases)."
+    synonyms:
+      - premium retention
+      - renewed premium ratio
+    format:
+      type: percentage
+  - name: Gross Premium Change at Renewal
+    expr: (MEASURE(`Quoted Renewal Premium`) - MEASURE(`Expiring Premium`)) / NULLIF(MEASURE(`Expiring Premium`), 0)
+    comment: "Quoted minus expiring premium, over expiring premium. Fraction (0.05 = +5%)."
+    synonyms:
+      - premium change
+      - renewal premium change
+    format:
+      type: percentage
+  - name: Risk Adjusted Rate Change
+    expr: SUM(source.rate_change_pct * source.prior_gwp) / NULLIF(SUM(source.prior_gwp), 0) / 100
+    comment: "Expiring-premium-weighted average of rate_change_pct, converted from percentage points to a fraction (0.05 = +5%). Assumes rate_change_pct is already risk adjusted."
+    synonyms:
+      - RARC
+      - rate change
+      - pure rate change
+    format:
+      type: percentage
+  - name: Exposure Change
+    expr: SUM(source.exposure_change_pct * source.prior_gwp) / NULLIF(SUM(source.prior_gwp), 0) / 100
+    comment: "Expiring-premium-weighted average of exposure_change_pct, converted from percentage points to a fraction (0.05 = +5%)."
+    synonyms:
+      - exposure change at renewal
+    format:
+      type: percentage
+  - name: Weighted Prior Three Year Loss Ratio
+    expr: SUM(source.loss_ratio_prior_3yr * source.prior_gwp) / NULLIF(SUM(source.prior_gwp), 0)
+    comment: "Expiring-premium-weighted average of the prior three-year loss ratio. Fraction 0-1."
+    synonyms:
+      - 3-year loss ratio
+      - loss history
+    format:
+      type: percentage
+
+# Materialization: headline-KPI view (renewal retention rate is a key metric in sdk_config domain_context).
+materialization:
+  mode: relaxed
+  schedule: every 6 hours
+  materialized_views:
+    - name: renewals_by_status_year
+      type: aggregated
+      dimensions:
+        - Renewal Status
+        - Broker Recommendation
+        - Renewal Year
+      measures:
+        - Renewal Count
+        - Bound Renewal Count
+        - Expiring Premium
+        - Quoted Renewal Premium
+      refresh_policy: auto
+      cluster_by:
+        auto: true

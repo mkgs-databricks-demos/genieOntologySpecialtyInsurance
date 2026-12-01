@@ -1,0 +1,167 @@
+# subdomain: claims
+# Claim-grain loss and reserving metrics. One row of source = one claim (claim_id verified unique).
+# data_model_summary.md: claims -> policies on policy_id verified_cardinality many_to_many
+# -> no join here; policy dimensions (line of business) are not available on this view until
+# the policies grain is fixed upstream.
+version: 1.1
+comment: "Claim-grain incurred, paid, case reserve and IBNR metrics for specialty insurance claims. All amounts in USD; ratios are ratios of sums (fraction 0-1). incurred_amount is used as stored (it is not always paid + reserve)."
+
+source: ${source_catalog}.${source_schema}.claims
+
+dimensions:
+  - name: Claim ID
+    expr: source.claim_id
+    comment: "Unique claim identifier."
+  - name: Policy ID
+    expr: source.policy_id
+    comment: "Policy the claim is made against."
+  - name: Claim Status
+    expr: source.claim_status
+    comment: "Open, Closed, Reopened or Reserved. Closed claims carry zero case reserve."
+    synonyms:
+      - claim state
+  - name: Severity Classification
+    expr: source.severity
+    comment: "Claim severity band: Low, Medium, High or Catastrophic."
+    synonyms:
+      - severity band
+      - claim severity class
+  - name: Loss Type
+    expr: source.loss_type
+    comment: "Category of loss event (for example Grounding, Hull Damage, Piracy, Design Defect)."
+    synonyms:
+      - cause of loss
+      - peril
+  - name: Loss Date
+    expr: source.loss_date
+    comment: "Date the loss event occurred."
+    synonyms:
+      - date of loss
+      - occurrence date
+    format:
+      type: date
+      date_format: year_month_day
+  - name: Notification Date
+    expr: source.notification_date
+    comment: "Date the claim was notified."
+    synonyms:
+      - report date
+    format:
+      type: date
+      date_format: year_month_day
+  - name: Loss Month
+    expr: DATE_TRUNC('MONTH', source.loss_date)
+    comment: "Month of the loss event."
+  - name: Accident Year
+    expr: YEAR(source.loss_date)
+    comment: "Accident year = calendar year of the loss date."
+    synonyms:
+      - loss year
+      - AY
+  - name: Notification Year
+    expr: YEAR(source.notification_date)
+    comment: "Calendar year the claim was notified."
+
+measures:
+  - name: Claim Count
+    expr: COUNT(1)
+    comment: "Number of claims."
+    synonyms:
+      - number of claims
+      - claims count
+  - name: Claimed Policy Count
+    expr: COUNT(DISTINCT source.policy_id)
+    comment: "Number of distinct policies with at least one claim."
+  - name: Open Claim Count
+    expr: COUNT(1) FILTER (WHERE source.claim_status IN ('Open', 'Reopened', 'Reserved'))
+    comment: "Claims not closed (status Open, Reopened or Reserved)."
+    synonyms:
+      - outstanding claims
+  - name: Incurred Loss
+    expr: SUM(source.incurred_amount)
+    comment: "Total incurred loss in USD as stored on the claim (paid plus outstanding per source; excludes IBNR)."
+    synonyms:
+      - incurred losses
+      - incurred amount
+      - reported incurred
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Paid Loss
+    expr: SUM(source.paid_amount)
+    comment: "Claim amounts paid to date in USD."
+    synonyms:
+      - paid amount
+      - paid claims
+      - claims paid
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Case Reserve
+    expr: SUM(source.reserve_amount)
+    comment: "Outstanding case reserves in USD."
+    synonyms:
+      - outstanding reserve
+      - outstanding loss
+      - OS reserve
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: IBNR
+    expr: SUM(source.ibnr_estimate)
+    comment: "Incurred but not reported reserve estimate in USD."
+    synonyms:
+      - incurred but not reported
+      - IBNR reserve
+      - IBNR estimate
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Ultimate Loss
+    expr: MEASURE(`Incurred Loss`) + MEASURE(`IBNR`)
+    comment: "Incurred loss plus IBNR in USD."
+    synonyms:
+      - ultimate incurred
+      - incurred including IBNR
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Paid to Incurred Ratio
+    expr: MEASURE(`Paid Loss`) / NULLIF(MEASURE(`Incurred Loss`), 0)
+    comment: "Paid loss divided by incurred loss, ratio of sums. Fraction 0-1."
+    synonyms:
+      - paid to incurred
+      - payment ratio
+    format:
+      type: percentage
+  - name: IBNR to Case Reserve Ratio
+    expr: MEASURE(`IBNR`) / NULLIF(MEASURE(`Case Reserve`), 0)
+    comment: "IBNR divided by outstanding case reserves, ratio of sums. Fraction (can exceed 1)."
+    synonyms:
+      - IBNR ratio
+    format:
+      type: percentage
+  - name: Claim Severity
+    expr: MEASURE(`Incurred Loss`) / NULLIF(MEASURE(`Claim Count`), 0)
+    comment: "Average incurred loss per claim in USD."
+    synonyms:
+      - average claim cost
+      - average incurred per claim
+      - severity
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Average Reporting Lag Days
+    expr: AVG(DATEDIFF(source.notification_date, source.loss_date))
+    comment: "Average days from loss date to notification date."
+    synonyms:
+      - reporting lag
+      - notification lag
+      - report lag
+      - reporting delay
