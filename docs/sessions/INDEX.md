@@ -2,6 +2,7 @@
 
 Reverse-chronological.
 
+* [2026-12-01 — Wave 3 / session 06 — Metric View Registration & Smoke Tests (edit, pass)](2026-12-01_w3-06-metric-view-registration.md)
 * [2026-12-01 — Wave 2 / session 05 — Metric View YAML Synthesis (edit, pass)](2026-12-01_w2-05-metric-view-synthesis.md)
 * [2026-12-01 — Wave 1 / session 04 — Deep EDA & Join Cardinality (edit, pass)](2026-12-01_w1-04-deep-eda.md)
 * [2026-12-01 — Wave 1 / session 03 — Supplemental Context Extraction (edit, pass)](2026-12-01_w1-03-supplemental-context.md)
