@@ -39,5 +39,28 @@
       "correct": 86,
       "n": 127
     }
+  },
+  {
+    "changes": [
+      "R3 step1 Bound Renewal Premium comment (share of GWP via CROSS JOIN): applied",
+      "R4 step1 Weighted Prior Three Year Loss Ratio comment (not the actual loss ratio): applied",
+      "R5 step8 premium_renewal_retention_rate glossary + DRAFT UC Page (fraction, do not x100): applied",
+      "G1 step9 removal of the contradicting text instruction: applied",
+      "A2 step7 policy-grain join: not applied (no refusals remain after G1)"
+    ],
+    "eval_run_id": "01f1ed98470b197aa3b478cc2895f49c",
+    "holdout": {
+      "accuracy": 0.6923076923076923,
+      "correct": 27,
+      "n": 39
+    },
+    "iteration": 2,
+    "label": "tuning_plan_02",
+    "started_at": "2026-12-01T15:02:50+00:00",
+    "tuning": {
+      "accuracy": 0.8031496062992126,
+      "correct": 102,
+      "n": 127
+    }
   }
 ]

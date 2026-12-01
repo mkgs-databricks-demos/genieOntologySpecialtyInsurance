@@ -3147,7 +3147,6 @@
     "text_instructions": [
       {
         "content": [
-          "Line of business, sub line, broker, carrier and underwriting year are only available in the premium metric view; claims, exposure and renewal metrics cannot be broken down by them, and loss ratio, claim frequency and premium to sum insured rate cannot be computed because claims, exposures and renewals are not joined to policies. Say so instead of combining views.",
           "When a user asks for the renewal retention rate without a basis, report Renewal Retention Rate (All Renewals) and mention Renewal Retention Rate (Decided Renewals), which excludes renewals still Quoted."
         ],
         "id": "7db0f891b7285fb9a25068be80377a8b"

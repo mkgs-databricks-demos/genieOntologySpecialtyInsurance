@@ -1,5 +1,7 @@
 # Tuning Plan 02 (from iteration 1)
 
+**Status: applied in iteration 2** (session 13, eval run `01f1ed98470b197aa3b478cc2895f49c`, started 2026-12-01T15:02:50Z): tuning 102/127 = 80.3% (+12.6 pp), holdout 27/39 = 69.2% (+2.6 pp). See `iterations/02.md`.
+
 Agent: `mkgs_insurance_agent` (dev space `01f1ed82fa39106e89b0b6ba3b66888c`). Iteration 1 eval run `01f1ed90cd5f1ca3bed2dde8b7db95fc`, started 2026-12-01T14:09:20Z.
 
 | split | baseline | iteration 1 |
@@ -19,7 +21,7 @@ Holdout is read as numbers only. Only tuning-split failures are triaged; no hold
 
 | # | step | change | question ids | expected effect | status | outcome |
 |---|---|---|---|---|---|---|
-| G1 | 9 (removal) | Delete `content[0]` above from `text_instructions[0]`; keep `content[1]` (retention basis). No new instruction or example SQL is added. Then `geniespace render --params docs/registration/resolved_target.json --check`, `bundle deploy --target dev` of `ontology-genie-agents`. | x-001, x-002, x-004, x-006, x-007, x-008, x-014, x-025, x-027, x-028, x-029, x-030, x-031, x-032, x-035, x-036, x-038, x-039, x-040, x-041, x-043, x-046, x-065, x-071, x-072 | refusals stop; Genie follows the A1 metric view comments | planned | |
+| G1 | 9 (removal) | Delete `content[0]` above from `text_instructions[0]`; keep `content[1]` (retention basis). No new instruction or example SQL is added. Then `geniespace render --params docs/registration/resolved_target.json --check`, `bundle deploy --target dev` of `ontology-genie-agents`. | x-001, x-002, x-004, x-006, x-007, x-008, x-014, x-025, x-027, x-028, x-029, x-030, x-031, x-032, x-035, x-036, x-038, x-039, x-040, x-041, x-043, x-046, x-065, x-071, x-072 | refusals stop; Genie follows the A1 metric view comments | applied | 0 refusals remain; 14 of the 25 G1 ids now pass; the other 11 (x-002, x-004, x-031, x-032, x-036, x-039, x-040, x-041, x-043, x-046, x-072) return real SQL (see iterations/02.md value diffs). Holdout rose, so no revert |
 
 Why an agent change is first here: it is not a new instruction. The skill forbids instructions that restate metric view metadata; this one restates the pre-tuning view headers and is now wrong. The metric view step for these failures (step 1, A1) was already applied in iteration 1 and is blocked only by this text.
 
@@ -43,15 +45,15 @@ Exhaustion records (the same for every G1 id):
 
 | # | step | change | question ids | expected effect | status | outcome |
 |---|---|---|---|---|---|---|
-| A2 | 7 | Policy-grain dimension join (one row per `Policy ID`) on claims, exposure and renewals, as in plan 01. Apply only if refusals remain after G1 and the owner has agreed a dedupe rule; otherwise mark `not applied` with the reason. | any G1 id still refusing | single-view answers by policy attribute | planned (conditional) | |
+| A2 | 7 | Policy-grain dimension join (one row per `Policy ID`) on claims, exposure and renewals, as in plan 01. Apply only if refusals remain after G1 and the owner has agreed a dedupe rule; otherwise mark `not applied` with the reason. | any G1 id still refusing | single-view answers by policy attribute | not applied | condition not met: no G1 id still refuses. Still no owner dedupe rule |
 
 ### `mv_mkgs_insurance_renewals`
 
 | # | step | change | question ids | expected effect | status | outcome |
 |---|---|---|---|---|---|---|
-| R3 | 1 | `comment` on `Bound Renewal Premium`: for its share of written premium, divide by `Gross Written Premium` from `mv_mkgs_insurance_premium` (CROSS JOIN of one-row CTEs); `Premium Renewal Retention Rate` is over expiring premium, not written premium. | x-010 | right denominator | planned | |
-| R4 | 1 | `comment` on `Weighted Prior Three Year Loss Ratio`: the expiring account's historical ratio, not the book's actual loss ratio; actual loss ratio = `Incurred Loss` (claims) / `Gross Written Premium` (premium). | x-022 | actual loss ratio from claims and premium | planned | |
-| R5 | 8 | If a glossary term for premium retention exists in `docs/semantics/`, state that the rate is a fraction shown as a percentage, and update its DRAFT UC Page. Otherwise mark `not applicable`. | b-033 | Genie stops multiplying by 100 | planned | |
+| R3 | 1 | `comment` on `Bound Renewal Premium`: for its share of written premium, divide by `Gross Written Premium` from `mv_mkgs_insurance_premium` (CROSS JOIN of one-row CTEs); `Premium Renewal Retention Rate` is over expiring premium, not written premium. | x-010 | right denominator | applied | x-010 passes |
+| R4 | 1 | `comment` on `Weighted Prior Three Year Loss Ratio`: the expiring account's historical ratio, not the book's actual loss ratio; actual loss ratio = `Incurred Loss` (claims) / `Gross Written Premium` (premium). | x-022 | actual loss ratio from claims and premium | applied | x-022 passes |
+| R5 | 8 | If a glossary term for premium retention exists in `docs/semantics/`, state that the rate is a fraction shown as a percentage, and update its DRAFT UC Page. Otherwise mark `not applicable`. | b-033 | Genie stops multiplying by 100 | applied | glossary term updated, DRAFT page 2d51ae45-5072-45a4-97a9-8d2046feccbc upserted (body); b-033 passes |
 
 b-033 exhaustion so far: step 1 (iteration 1, still failing: `MEASURE(...) * 100`), step 4 (iteration 1, `format: percentage` was already set, still failing). Steps 2, 3 do not apply (the measure is picked correctly). Step 8 is R5. Only after R5 fails may an agent step be considered.
 

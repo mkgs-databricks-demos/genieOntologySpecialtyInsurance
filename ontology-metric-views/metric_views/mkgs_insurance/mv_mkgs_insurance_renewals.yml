@@ -103,7 +103,7 @@ measures:
       abbreviation: compact
   - name: Bound Renewal Premium
     expr: SUM(source.quoted_gwp) FILTER (WHERE source.renewal_status = 'Bound')
-    comment: "Quoted renewal GWP in USD on Bound renewals."
+    comment: "Quoted renewal GWP in USD on Bound renewals. For its share of written premium (renewed premium as a share of GWP), divide by Gross Written Premium from mv_mkgs_insurance_premium: aggregate each view in its own one-row CTE and CROSS JOIN them. Premium Renewal Retention Rate is a different ratio: bound renewal premium over expiring premium, not over written premium."
     synonyms:
       - renewed premium
     format:
@@ -144,7 +144,7 @@ measures:
       type: percentage
   - name: Weighted Prior Three Year Loss Ratio
     expr: SUM(source.loss_ratio_prior_3yr * source.prior_gwp) / NULLIF(SUM(source.prior_gwp), 0)
-    comment: "Expiring-premium-weighted average of the prior three-year loss ratio. Fraction 0-1."
+    comment: "Expiring-premium-weighted average of the prior three-year loss ratio recorded on each expiring account at renewal (its historical loss experience). Fraction 0-1. This is not the book's actual loss ratio: actual loss ratio = Incurred Loss from mv_mkgs_insurance_claims divided by Gross Written Premium from mv_mkgs_insurance_premium (one-row CTEs, CROSS JOIN, or join per Policy ID)."
     synonyms:
       - 3-year loss ratio
       - loss history

@@ -19,3 +19,5 @@ Weights retention by premium so large accounts count more.
 Source tables: hls_fde_dev.specialty_insurance.renewals
 
 sum(quoted_gwp where bound) / sum(prior_gwp).
+
+Metric view: `mv_mkgs_insurance_renewals`, measure `Premium Renewal Retention Rate`. The measure is a fraction (0.85 means 85%) that is displayed as a percentage by its format. When asked for the rate as a percentage, return the measure as is; do not multiply it by 100.
