@@ -1,0 +1,16 @@
+# Databricks
+.databricks/
+*.pyc
+__pycache__/
+
+# SDK generated (tracked separately after scaffold)
+# ontology-metric-views/
+# ontology-genie-agents/
+
+# Local overrides
+variable-overrides.json
+targets.local.yml
+
+# OS
+.DS_Store
+Thumbs.db
