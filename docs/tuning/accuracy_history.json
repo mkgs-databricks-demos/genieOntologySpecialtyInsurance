@@ -62,5 +62,26 @@
       "correct": 102,
       "n": 127
     }
+  },
+  {
+    "changes": [
+      "P2 step1 Gross Written Premium comment (cross-view ratio as fraction, no x100): applied",
+      "P3 step1 Underwriting Year comment (driving side, LEFT JOIN, keep every year): applied",
+      "R6 step1 Lost to Competitor Count comment (show Renewal Count and share lost): applied"
+    ],
+    "eval_run_id": "01f1ed9fd2c71d618a5ce4ac563d40da",
+    "holdout": {
+      "accuracy": 0.717948717948718,
+      "correct": 28,
+      "n": 39
+    },
+    "iteration": 3,
+    "label": "tuning_plan_03",
+    "started_at": "2026-12-01T15:56:51+00:00",
+    "tuning": {
+      "accuracy": 0.8110236220472441,
+      "correct": 103,
+      "n": 127
+    }
   }
 ]

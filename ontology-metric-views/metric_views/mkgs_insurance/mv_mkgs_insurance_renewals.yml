@@ -66,7 +66,7 @@ measures:
     comment: "Renewals with a final outcome (Bound, Declined or Lost to Competitor); excludes Quoted."
   - name: Lost to Competitor Count
     expr: COUNT(1) FILTER (WHERE source.renewal_status = 'Lost to Competitor')
-    comment: "Renewals lost to a competing carrier."
+    comment: "Renewals lost to a competing carrier. When ranking who loses the most renewals (for example by broker or carrier), also return Renewal Count and the share lost (Lost to Competitor Count / Renewal Count, a fraction 0-1) next to the count."
   - name: Renewal Retention Rate (All Renewals)
     expr: MEASURE(`Bound Renewal Count`) / NULLIF(MEASURE(`Renewal Count`), 0)
     comment: "Bound renewals divided by all renewals including those still Quoted. Fraction 0-1."

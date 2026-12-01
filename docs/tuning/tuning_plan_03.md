@@ -1,5 +1,7 @@
 # Tuning Plan 03 (from iteration 2)
 
+Status: **applied** in iteration 3 (session 14, build run `491547792738296`). Eval run `01f1ed9fd2c71d618a5ce4ac563d40da`: tuning 103/127 = 81.1% (+0.8 pp), holdout 28/39 = 71.8%. Details in `iterations/03.md`.
+
 Agent: `mkgs_insurance_agent` (dev space `01f1ed82fa39106e89b0b6ba3b66888c`). Iteration 2 eval run `01f1ed98470b197aa3b478cc2895f49c`, started 2026-12-01T15:02:50Z.
 
 | split | baseline | iteration 1 | iteration 2 |
@@ -19,8 +21,8 @@ Holdout is read as numbers only. Only tuning-split failures are triaged; no hold
 
 | # | step | change | question ids | expected effect | status | outcome |
 |---|---|---|---|---|---|---|
-| P2 | 1 | `comment` on `Gross Written Premium`: when it is the denominator of a ratio with another view (for example Ultimate Loss or Paid Loss from mv_mkgs_insurance_claims), return the ratio as a fraction (0.38 = 38%); do not multiply by 100, even when the user asks for a percentage. | x-002, x-004 | no `100 *` in cross-view ratios | planned | |
-| P3 | 1 | `comment` on `Underwriting Year`: in year-aligned comparisons, use it as the driving side with a LEFT JOIN so that every underwriting year is kept, even when the other view has no rows for that year. | x-021 | all premium years returned | planned | |
+| P2 | 1 | `comment` on `Gross Written Premium`: when it is the denominator of a ratio with another view (for example Ultimate Loss or Paid Loss from mv_mkgs_insurance_claims), return the ratio as a fraction (0.38 = 38%); do not multiply by 100, even when the user asks for a percentage. | x-002, x-004 | no `100 *` in cross-view ratios | applied | worked: x-002 and x-004 pass (fraction, no x100) |
+| P3 | 1 | `comment` on `Underwriting Year`: in year-aligned comparisons, use it as the driving side with a LEFT JOIN so that every underwriting year is kept, even when the other view has no rows for that year. | x-021 | all premium years returned | applied | did not work, plan was wrong: expected keeps the years of both views (FULL OUTER JOIN); Genie now keeps 2022 and drops 2026. Replaced by P4 in plan 04 |
 
 x-021 exhaustion so far: step 1 (iteration 1, A3 year comments on Renewal Year and Underwriting Year, still failing: one year dropped). Steps 2-6 do not apply (the right measures and dimensions are used). Step 7 does not apply (a year alignment between aggregated CTEs, not a metric view join). Step 8: no glossary term for underwriting year. P3 is a second step-1 attempt with a sharper comment. Only if P3 fails may step 10 (one example SQL, multi-step question) be considered, with this record.
 
@@ -28,7 +30,7 @@ x-021 exhaustion so far: step 1 (iteration 1, A3 year comments on Renewal Year a
 
 | # | step | change | question ids | expected effect | status | outcome |
 |---|---|---|---|---|---|---|
-| R6 | 1 | `comment` on `Lost to Competitor Count`: when ranking who loses the most renewals, also show the share lost (Lost to Competitor Count / Renewal Count) next to the count. | x-041 | count plus share | planned | |
+| R6 | 1 | `comment` on `Lost to Competitor Count`: when ranking who loses the most renewals, also show the share lost (Lost to Competitor Count / Renewal Count) next to the count. | x-041 | count plus share | applied | worked: x-041 passes |
 
 ### Agent
 

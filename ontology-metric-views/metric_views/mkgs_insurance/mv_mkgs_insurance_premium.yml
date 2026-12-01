@@ -82,7 +82,7 @@ dimensions:
     comment: "Month of policy inception."
   - name: Underwriting Year
     expr: YEAR(source.inception_date)
-    comment: "Underwriting year = calendar year of policy inception. Driving side for year-aligned comparisons with other views (for example loss ratio by year): aggregate this view by Underwriting Year in its own CTE and LEFT JOIN the other view's per-year CTE (Accident Year or Notification Year in mv_mkgs_insurance_claims, Renewal Year in mv_mkgs_insurance_renewals) on the year value."
+    comment: "Underwriting year = calendar year of policy inception. Driving side for year-aligned comparisons with other views (for example loss ratio by year, or premium next to renewals by year): aggregate this view by Underwriting Year in its own CTE, then FROM that CTE LEFT JOIN the other view's per-year CTE (Accident Year or Notification Year in mv_mkgs_insurance_claims, Renewal Year in mv_mkgs_insurance_renewals) ON the year value. Keep every underwriting year in the result, even when the other view has no rows for that year (its measures are then NULL); never use an INNER JOIN, and never drive from the other view's years."
     synonyms:
       - year of account
       - UW year
@@ -98,7 +98,7 @@ measures:
     comment: "Number of policies rows. Differs from Policy Count while policy_id is duplicated in the source."
   - name: Gross Written Premium
     expr: SUM(source.gwp)
-    comment: "Gross written premium in USD, before reinsurance."
+    comment: "Gross written premium in USD, before reinsurance. When it is the denominator of a ratio with a measure from another view (for example Ultimate Loss, Incurred Loss or Paid Loss from mv_mkgs_insurance_claims over Gross Written Premium), return the ratio as a fraction (0.38 = 38%): do not multiply by 100, even when the user asks for a percentage or a share."
     synonyms:
       - GWP
       - gross premium written
