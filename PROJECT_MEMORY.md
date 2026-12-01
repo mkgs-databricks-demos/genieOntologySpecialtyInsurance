@@ -9,7 +9,7 @@ This project stands up modeled knowledge for `mkgs_insurance`. It takes Unity Ca
 ## Status
 
 * Phase: **scaffolded, no build run yet.**
-* Bundle target: `dev`. Build branch: `genie-build-genieOntologySpecialtyInsurance`. SDK: `0.1.2` (`sdk_config.json` `sdk_distribution`).
+* Bundle target: `dev`. Build branch: `mg-genie-parameterize-synthetic-data`. SDK: `0.1.2` (`sdk_config.json` `sdk_distribution`).
 * History: see `docs/sessions/INDEX.md`.
 
 ## Layout

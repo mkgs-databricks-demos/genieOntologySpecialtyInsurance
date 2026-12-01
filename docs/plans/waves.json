@@ -4,7 +4,7 @@
   "workflow": {
     "mode": "hybrid"
   },
-  "branch": "genie-build-genieOntologySpecialtyInsurance",
+  "branch": "mg-genie-parameterize-synthetic-data",
   "bundle_target": "dev",
   "authorization_policy": {
     "monitor_may_authorize": [

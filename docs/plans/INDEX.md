@@ -4,7 +4,7 @@
 
 This is a genie-build-waves manifest that runs the Genie Ontology Modeled Knowledge SDK pipeline for one domain. It goes from Unity Catalog source tables plus supplemental business context to parameterized metric views, then UC Pages, curated Genie Agents, exhaustive MV-first tuning until accuracy flattens, and an independent report simulation.
 
-* Manifest: [waves.json](waves.json) (`hybrid` workflow, branch `genie-build-genieOntologySpecialtyInsurance`, bundle target `dev`, SDK `0.1.2`, waves `0`..`14`).
+* Manifest: [waves.json](waves.json) (`hybrid` workflow, branch `mg-genie-parameterize-synthetic-data`, bundle target `dev`, SDK `0.1.2`, waves `0`..`14`).
 * Plans: [plans/](plans/).
 * `build_root` = this project's root (the folder with `sdk_config.json`). The build branch is the manifest's top-level `branch` (also the job parameter).
 * Approvals: `authorization_policy.monitor_may_authorize` covers `jobs.run_now`, `bundle.deploy`, `volume.write` and `workspace.write` on each session's `owned_assets`. Every deploying session names its project bundle in an explicit `bundle.deploy` authorization, and every session that runs `register_metric_views` has `jobs.run_now`.
