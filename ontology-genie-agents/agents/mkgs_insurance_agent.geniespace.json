@@ -1,0 +1,133 @@
+{
+  "config": {
+    "sample_questions": [
+      {
+        "id": "0608f7e650d35b378e31e93142922d21",
+        "question": [
+          "What is the average claim severity by loss type?"
+        ]
+      },
+      {
+        "id": "1ac68aaf067051528706e6d841b5b119",
+        "question": [
+          "What is the paid to incurred ratio by claim status?"
+        ]
+      },
+      {
+        "id": "68dff16240b25271a3c4e86fd5c73e96",
+        "question": [
+          "What is the total sum insured by asset type and territory?"
+        ]
+      },
+      {
+        "id": "9936bc88d05850e389948e27b03c7329",
+        "question": [
+          "What is the risk adjusted rate change by renewal year?"
+        ]
+      },
+      {
+        "id": "ab35475734db584ab7e41a4b9065e5f1",
+        "question": [
+          "What is the retention ratio by carrier?"
+        ]
+      },
+      {
+        "id": "b36de485ffe756e3b5c75ad98336ee78",
+        "question": [
+          "What are total incurred loss and IBNR by accident year?"
+        ]
+      },
+      {
+        "id": "c2ed1311377556a4a4ee43aa712c691a",
+        "question": [
+          "How have net written premium and the ceded premium ratio changed by underwriting year?"
+        ]
+      },
+      {
+        "id": "fdc63a65bdc159d9a98e7a09c9843f0d",
+        "question": [
+          "What is the gross written premium by line of business?"
+        ]
+      },
+      {
+        "id": "ff4ef224d027567e8a77e2f431c34d2c",
+        "question": [
+          "What is the renewal retention rate by broker recommendation?"
+        ]
+      }
+    ]
+  },
+  "data_sources": {
+    "tables": [
+      {
+        "description": [
+          "Claim-grain incurred, paid, case reserve and IBNR metrics for specialty insurance claims. All amounts in USD; ratios are ratios of sums (fraction 0-1). incurred_amount is used as stored (it is not always paid + reserve)."
+        ],
+        "identifier": "${target_catalog}.${target_schema}.mv_mkgs_insurance_claims"
+      },
+      {
+        "description": [
+          "Insured exposure metrics for specialty insurance assets (vessels, aircraft, construction projects): sum insured, deductible and risk score. Amounts in USD."
+        ],
+        "identifier": "${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure"
+      },
+      {
+        "description": [
+          "Written premium and reinsurance metrics for specialty insurance policies (Marine, Aviation, Construction). One source row per policies row; all amounts in USD. Ratios are ratios of sums (fraction 0-1)."
+        ],
+        "identifier": "${target_catalog}.${target_schema}.mv_mkgs_insurance_premium"
+      },
+      {
+        "description": [
+          "Renewal pipeline metrics for specialty insurance: retention, premium change, premium-weighted rate and exposure change. Amounts in USD; ratios are ratios of sums (fraction 0-1). Bound is treated as the renewed outcome."
+        ],
+        "identifier": "${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals"
+      }
+    ]
+  },
+  "instructions": {
+    "example_question_sqls": [
+      {
+        "id": "aaff05901bac55f1b159d9f6186fbdc8",
+        "question": [
+          "How did gross written premium change versus the prior underwriting year for each line of business?"
+        ],
+        "sql": [
+          "WITH by_year AS (",
+          "  SELECT `Line of Business`, `Underwriting Year`, MEASURE(`Gross Written Premium`) AS gwp",
+          "  FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium",
+          "  GROUP BY `Line of Business`, `Underwriting Year`",
+          ")",
+          "SELECT `Line of Business`, `Underwriting Year`, gwp,",
+          "  gwp - LAG(gwp) OVER (PARTITION BY `Line of Business` ORDER BY `Underwriting Year`) AS gwp_change,",
+          "  gwp / LAG(gwp) OVER (PARTITION BY `Line of Business` ORDER BY `Underwriting Year`) - 1 AS gwp_change_pct",
+          "FROM by_year",
+          "ORDER BY `Line of Business`, `Underwriting Year`"
+        ]
+      },
+      {
+        "id": "ede23a09596b5bde98463d3a08769b8c",
+        "question": [
+          "Which five brokers wrote the most gross written premium?"
+        ],
+        "sql": [
+          "SELECT `Broker Name`, MEASURE(`Gross Written Premium`) AS gross_written_premium",
+          "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium",
+          "GROUP BY `Broker Name`",
+          "ORDER BY gross_written_premium DESC",
+          "LIMIT 5"
+        ]
+      }
+    ],
+    "text_instructions": [
+      {
+        "content": [
+          "Line of business, sub line, broker, carrier and underwriting year are only available in the premium metric view; claims, exposure and renewal metrics cannot be broken down by them, and loss ratio, claim frequency and premium to sum insured rate cannot be computed because claims, exposures and renewals are not joined to policies. Say so instead of combining views.",
+          "When a user asks for the renewal retention rate without a basis, report Renewal Retention Rate (All Renewals) and mention Renewal Retention Rate (Decided Renewals), which excludes renewals still Quoted."
+        ],
+        "id": "7db0f891b7285fb9a25068be80377a8b"
+      }
+    ]
+  },
+  "version": 2
+}

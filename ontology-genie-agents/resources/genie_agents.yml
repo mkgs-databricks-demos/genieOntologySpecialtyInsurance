@@ -5,11 +5,11 @@
 # file_path takes precedence over serialized_space and is relative to THIS file (resources/).
 resources:
   genie_spaces:
-    ontology_agent:
-      title: Ontology Agent
-      description: Genie Agent over the domain metric views registered by the ontology-metric-views bundle.
+    mkgs_insurance_agent:
+      title: Specialty Insurance Agent
+      description: Genie Agent for specialty insurance (Marine, Aviation, Construction) over the mkgs_insurance metric views - written premium and reinsurance, insured exposure, claims and reserving, and the renewal pipeline.
       warehouse_id: ${var.warehouse_id}
       parent_path: ${var.genie_parent_path}
-      file_path: ../.rendered/ontology_agent.geniespace.json
+      file_path: ../.rendered/mkgs_insurance_agent.geniespace.json
       # var.agent_permissions: none beyond the deploying developer in dev, CAN_RUN for `account users` elsewhere.
       permissions: ${var.agent_permissions}

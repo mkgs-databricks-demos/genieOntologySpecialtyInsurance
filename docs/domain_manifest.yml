@@ -1,0 +1,25 @@
+domains:
+- name: mkgs_insurance
+  description: 'Specialty insurance broking analytics for Marine, Aviation and Construction:
+    premium and reinsurance, insured exposure, claims and reserving, and the renewal
+    pipeline.'
+  subdomains:
+  - name: claims
+    description: Claim counts, paid, case reserves, IBNR, severity and reporting lag
+      by loss type and accident year.
+    metric_views:
+    - mv_mkgs_insurance_claims
+    agent: mkgs_insurance_agent
+  - name: renewals
+    description: 'Renewal pipeline: retention, risk-adjusted rate change, premium
+      and exposure change, competitor losses and broker recommendations.'
+    metric_views:
+    - mv_mkgs_insurance_renewals
+    agent: mkgs_insurance_agent
+  - name: underwriting
+    description: Premium written, ceded and retained, and insured exposure by line,
+      carrier, broker and underwriting year.
+    metric_views:
+    - mv_mkgs_insurance_exposure
+    - mv_mkgs_insurance_premium
+    agent: mkgs_insurance_agent
