@@ -1,9 +1,18 @@
 # Databricks notebook source
+# DBTITLE 1,Overview
 # MAGIC %md
 # MAGIC # Specialty Insurance — Synthetic Data Generation
 # MAGIC
-# MAGIC Creates and populates four source tables in `hls_fde_dev.specialty_insurance` with
-# MAGIC synthetic specialty insurance data across Marine, Aviation, and Construction lines.
+# MAGIC Creates and populates four source tables (`policies`, `claims`, `renewals`, `exposures`) in
+# MAGIC `<catalog>.<schema>` with synthetic specialty insurance data across Marine, Aviation, and Construction lines.
+# MAGIC
+# MAGIC **Parameters** (set in the notebook Parameters panel):
+# MAGIC * `catalog_use` — target Unity Catalog catalog (default `hls_fde_dev`)
+# MAGIC * `schema_use` — target schema (default `specialty_insurance`)
+# MAGIC * `domain_tag_key` — governed tag key for the domain tag (default `mkgs_insurance`)
+# MAGIC * `domain_tag_line` — insurance line used as the tag value prefix (default `specialty`), producing values like `specialty_policies`. Values must be allowed by the governed tag.
+# MAGIC
+# MAGIC The next cell loads these into session variables (`catalog_name`, `schema_name`, `domain_tag_key`, `domain_tag_line`) and validates the tag inputs; all table references use `IDENTIFIER(catalog_name || '.' || schema_name || '.<table>')`, so no find-and-replace is needed. Run the variable cell first.
 # MAGIC
 # MAGIC **Run on:** Serverless or any SQL warehouse
 # MAGIC
@@ -11,14 +20,42 @@
 
 # COMMAND ----------
 
+# DBTITLE 1,Set catalog, schema, and domain tag variables
 # MAGIC %sql
-# MAGIC CREATE SCHEMA IF NOT EXISTS hls_fde_dev.specialty_insurance
+# MAGIC -- Session variables populated from the notebook parameters.
+# MAGIC -- Tables are referenced via IDENTIFIER(catalog_name || '.' || schema_name || '.<table>').
+# MAGIC -- The domain tag is applied as <domain_tag_key> = '<domain_tag_line>_<table>' (e.g. mkgs_insurance = 'specialty_policies').
+# MAGIC DECLARE OR REPLACE VARIABLE catalog_name STRING;
+# MAGIC DECLARE OR REPLACE VARIABLE schema_name STRING;
+# MAGIC DECLARE OR REPLACE VARIABLE domain_tag_key STRING;
+# MAGIC DECLARE OR REPLACE VARIABLE domain_tag_line STRING;
+# MAGIC
+# MAGIC SET VAR catalog_name = :catalog_use;
+# MAGIC SET VAR schema_name = :schema_use;
+# MAGIC SET VAR domain_tag_key = :domain_tag_key;
+# MAGIC SET VAR domain_tag_line = :domain_tag_line;
+# MAGIC
+# MAGIC -- Tag key/value are spliced into dynamic SQL in the tags cell, so restrict them to safe characters
+# MAGIC SELECT
+# MAGIC   catalog_name,
+# MAGIC   schema_name,
+# MAGIC   domain_tag_key,
+# MAGIC   domain_tag_line,
+# MAGIC   assert_true(domain_tag_key RLIKE '^[A-Za-z0-9_./-]+$', 'domain_tag_key may only contain letters, digits, _ . / -') AS key_ok,
+# MAGIC   assert_true(domain_tag_line RLIKE '^[A-Za-z0-9_]+$', 'domain_tag_line may only contain letters, digits, _') AS line_ok;
+
+# COMMAND ----------
+
+# DBTITLE 1,Create schema
+# MAGIC %sql
+# MAGIC CREATE SCHEMA IF NOT EXISTS IDENTIFIER(catalog_name || '.' || schema_name)
 # MAGIC COMMENT 'Synthetic specialty insurance data for Genie Ontology demo. Marine, Aviation, and Construction lines of business.';
 
 # COMMAND ----------
 
+# DBTITLE 1,Create policies table
 # MAGIC %sql
-# MAGIC CREATE OR REPLACE TABLE hls_fde_dev.specialty_insurance.policies (
+# MAGIC CREATE OR REPLACE TABLE IDENTIFIER(catalog_name || '.' || schema_name || '.policies') (
 # MAGIC   policy_id STRING COMMENT 'Unique policy identifier',
 # MAGIC   cedant_name STRING COMMENT 'Name of the insured entity (cedant)',
 # MAGIC   facility_name STRING COMMENT 'Broking facility or program name',
@@ -42,8 +79,9 @@
 
 # COMMAND ----------
 
+# DBTITLE 1,Populate policies
 # MAGIC %sql
-# MAGIC INSERT INTO hls_fde_dev.specialty_insurance.policies
+# MAGIC INSERT INTO IDENTIFIER(catalog_name || '.' || schema_name || '.policies')
 # MAGIC WITH cedants AS (
 # MAGIC   SELECT explode(array(
 # MAGIC     'Nordic Shipping Group', 'Pacific Maritime Holdings', 'Atlantic Container Lines',
@@ -134,8 +172,9 @@
 
 # COMMAND ----------
 
+# DBTITLE 1,Create claims table
 # MAGIC %sql
-# MAGIC CREATE OR REPLACE TABLE hls_fde_dev.specialty_insurance.claims (
+# MAGIC CREATE OR REPLACE TABLE IDENTIFIER(catalog_name || '.' || schema_name || '.claims') (
 # MAGIC   claim_id STRING COMMENT 'Unique claim identifier',
 # MAGIC   policy_id STRING COMMENT 'Foreign key to policies table',
 # MAGIC   loss_date DATE COMMENT 'Date the loss event occurred',
@@ -153,11 +192,12 @@
 
 # COMMAND ----------
 
+# DBTITLE 1,Populate claims
 # MAGIC %sql
-# MAGIC INSERT INTO hls_fde_dev.specialty_insurance.claims
+# MAGIC INSERT INTO IDENTIFIER(catalog_name || '.' || schema_name || '.claims')
 # MAGIC WITH policy_sample AS (
 # MAGIC   SELECT policy_id, line_of_business, sub_line, inception_date, gwp
-# MAGIC   FROM hls_fde_dev.specialty_insurance.policies
+# MAGIC   FROM IDENTIFIER(catalog_name || '.' || schema_name || '.policies')
 # MAGIC   WHERE rand() < 0.6
 # MAGIC ),
 # MAGIC loss_types AS (
@@ -185,9 +225,10 @@
 # MAGIC     CASE WHEN rand() < 0.5 THEN 'Low' WHEN rand() < 0.8 THEN 'Medium'
 # MAGIC          WHEN rand() < 0.95 THEN 'High' ELSE 'Catastrophic' END AS severity
 # MAGIC   FROM policy_sample p
-# MAGIC   JOIN loss_types lt ON p.line_of_business = lt.line_of_business AND rand() < 0.35
+# MAGIC   JOIN loss_types lt ON p.line_of_business = lt.line_of_business
 # MAGIC   CROSS JOIN adjusters a
-# MAGIC   WHERE rand() < 0.25
+# MAGIC   -- rand() is not allowed in JOIN conditions; sample in WHERE instead (0.35 * 0.25)
+# MAGIC   WHERE rand() < 0.35 * 0.25
 # MAGIC )
 # MAGIC SELECT
 # MAGIC   concat('CLM-', lpad(cast(monotonically_increasing_id() AS STRING), 6, '0')) AS claim_id,
@@ -208,8 +249,9 @@
 
 # COMMAND ----------
 
+# DBTITLE 1,Create renewals table
 # MAGIC %sql
-# MAGIC CREATE OR REPLACE TABLE hls_fde_dev.specialty_insurance.renewals (
+# MAGIC CREATE OR REPLACE TABLE IDENTIFIER(catalog_name || '.' || schema_name || '.renewals') (
 # MAGIC   renewal_id STRING COMMENT 'Unique renewal identifier',
 # MAGIC   policy_id STRING COMMENT 'Foreign key to the expiring policy',
 # MAGIC   renewal_date DATE COMMENT 'Target renewal date',
@@ -226,11 +268,12 @@
 
 # COMMAND ----------
 
+# DBTITLE 1,Populate renewals
 # MAGIC %sql
-# MAGIC INSERT INTO hls_fde_dev.specialty_insurance.renewals
+# MAGIC INSERT INTO IDENTIFIER(catalog_name || '.' || schema_name || '.renewals')
 # MAGIC WITH renewal_candidates AS (
 # MAGIC   SELECT policy_id, expiry_date, gwp, line_of_business, carrier_name
-# MAGIC   FROM hls_fde_dev.specialty_insurance.policies
+# MAGIC   FROM IDENTIFIER(catalog_name || '.' || schema_name || '.policies')
 # MAGIC   WHERE policy_status IN ('Active', 'Expired')
 # MAGIC     AND rand() < 0.7
 # MAGIC )
@@ -254,8 +297,9 @@
 
 # COMMAND ----------
 
+# DBTITLE 1,Create exposures table
 # MAGIC %sql
-# MAGIC CREATE OR REPLACE TABLE hls_fde_dev.specialty_insurance.exposures (
+# MAGIC CREATE OR REPLACE TABLE IDENTIFIER(catalog_name || '.' || schema_name || '.exposures') (
 # MAGIC   exposure_id STRING COMMENT 'Unique exposure identifier',
 # MAGIC   policy_id STRING COMMENT 'Foreign key to policies table',
 # MAGIC   asset_name STRING COMMENT 'Name of the insured asset (vessel, aircraft, project)',
@@ -270,8 +314,9 @@
 
 # COMMAND ----------
 
+# DBTITLE 1,Populate exposures
 # MAGIC %sql
-# MAGIC INSERT INTO hls_fde_dev.specialty_insurance.exposures
+# MAGIC INSERT INTO IDENTIFIER(catalog_name || '.' || schema_name || '.exposures')
 # MAGIC WITH marine_assets AS (
 # MAGIC   SELECT * FROM VALUES
 # MAGIC     ('Bulk Carrier', 'North Atlantic'), ('Container Ship', 'Asia-Pacific'),
@@ -294,23 +339,19 @@
 # MAGIC     ('Data Center', 'North America'), ('Rail Infrastructure', 'UK')
 # MAGIC   AS t(asset_type, territory)
 # MAGIC ),
+# MAGIC all_assets AS (
+# MAGIC   SELECT 'Marine' AS line_of_business, asset_type, territory FROM marine_assets
+# MAGIC   UNION ALL
+# MAGIC   SELECT 'Aviation', asset_type, territory FROM aviation_assets
+# MAGIC   UNION ALL
+# MAGIC   SELECT 'Construction', asset_type, territory FROM construction_assets
+# MAGIC ),
 # MAGIC policy_exposures AS (
-# MAGIC   SELECT p.policy_id, p.line_of_business, p.cedant_name, p.gwp,
-# MAGIC     CASE
-# MAGIC       WHEN p.line_of_business = 'Marine' THEN ma.asset_type
-# MAGIC       WHEN p.line_of_business = 'Aviation' THEN aa.asset_type
-# MAGIC       ELSE ca.asset_type
-# MAGIC     END AS asset_type,
-# MAGIC     CASE
-# MAGIC       WHEN p.line_of_business = 'Marine' THEN ma.territory
-# MAGIC       WHEN p.line_of_business = 'Aviation' THEN aa.territory
-# MAGIC       ELSE ca.territory
-# MAGIC     END AS territory
-# MAGIC   FROM hls_fde_dev.specialty_insurance.policies p
-# MAGIC   LEFT JOIN marine_assets ma ON p.line_of_business = 'Marine' AND rand() < 0.2
-# MAGIC   LEFT JOIN aviation_assets aa ON p.line_of_business = 'Aviation' AND rand() < 0.2
-# MAGIC   LEFT JOIN construction_assets ca ON p.line_of_business = 'Construction' AND rand() < 0.2
-# MAGIC   WHERE asset_type IS NOT NULL
+# MAGIC   SELECT p.policy_id, p.line_of_business, p.cedant_name, p.gwp, a.asset_type, a.territory
+# MAGIC   FROM IDENTIFIER(catalog_name || '.' || schema_name || '.policies') p
+# MAGIC   JOIN all_assets a ON p.line_of_business = a.line_of_business
+# MAGIC   -- rand() is not allowed in JOIN conditions; sample in WHERE instead
+# MAGIC   WHERE rand() < 0.2
 # MAGIC )
 # MAGIC SELECT
 # MAGIC   concat('EXP-', lpad(cast(monotonically_increasing_id() AS STRING), 6, '0')) AS exposure_id,
@@ -328,26 +369,46 @@
 
 # COMMAND ----------
 
+# DBTITLE 1,Apply table tags
 # MAGIC %sql
-# MAGIC ALTER TABLE hls_fde_dev.specialty_insurance.policies
-# MAGIC SET TAGS ('domain' = 'specialty_insurance', 'line_of_business' = 'marine,aviation,construction');
+# MAGIC -- SET TAGS only accepts literal keys/values, so build each statement dynamically from the
+# MAGIC -- validated domain_tag_key / domain_tag_line variables and run it with EXECUTE IMMEDIATE.
+# MAGIC DECLARE OR REPLACE VARIABLE tag_stmt STRING;
 # MAGIC
-# MAGIC ALTER TABLE hls_fde_dev.specialty_insurance.claims
-# MAGIC SET TAGS ('domain' = 'specialty_insurance', 'data_type' = 'claims');
+# MAGIC SET VAR tag_stmt = format_string(
+# MAGIC   "ALTER TABLE IDENTIFIER(:tbl) SET TAGS ('%s' = '%s_policies', 'data_type' = 'policies', 'line_of_business' = 'marine,aviation,construction')",
+# MAGIC   domain_tag_key, domain_tag_line);
+# MAGIC EXECUTE IMMEDIATE tag_stmt USING (catalog_name || '.' || schema_name || '.policies') AS tbl;
 # MAGIC
-# MAGIC ALTER TABLE hls_fde_dev.specialty_insurance.renewals
-# MAGIC SET TAGS ('domain' = 'specialty_insurance', 'data_type' = 'renewals');
+# MAGIC SET VAR tag_stmt = format_string(
+# MAGIC   "ALTER TABLE IDENTIFIER(:tbl) SET TAGS ('%s' = '%s_claims', 'data_type' = 'claims')",
+# MAGIC   domain_tag_key, domain_tag_line);
+# MAGIC EXECUTE IMMEDIATE tag_stmt USING (catalog_name || '.' || schema_name || '.claims') AS tbl;
 # MAGIC
-# MAGIC ALTER TABLE hls_fde_dev.specialty_insurance.exposures
-# MAGIC SET TAGS ('domain' = 'specialty_insurance', 'data_type' = 'exposures');
+# MAGIC SET VAR tag_stmt = format_string(
+# MAGIC   "ALTER TABLE IDENTIFIER(:tbl) SET TAGS ('%s' = '%s_renewals', 'data_type' = 'renewals')",
+# MAGIC   domain_tag_key, domain_tag_line);
+# MAGIC EXECUTE IMMEDIATE tag_stmt USING (catalog_name || '.' || schema_name || '.renewals') AS tbl;
+# MAGIC
+# MAGIC SET VAR tag_stmt = format_string(
+# MAGIC   "ALTER TABLE IDENTIFIER(:tbl) SET TAGS ('%s' = '%s_exposures', 'data_type' = 'exposures')",
+# MAGIC   domain_tag_key, domain_tag_line);
+# MAGIC EXECUTE IMMEDIATE tag_stmt USING (catalog_name || '.' || schema_name || '.exposures') AS tbl;
+# MAGIC
+# MAGIC SELECT table_name, tag_name, tag_value
+# MAGIC FROM system.information_schema.table_tags
+# MAGIC -- session. prefix needed: these column names shadow the session variables
+# MAGIC WHERE catalog_name = session.catalog_name AND schema_name = session.schema_name
+# MAGIC ORDER BY table_name, tag_name;
 
 # COMMAND ----------
 
+# DBTITLE 1,Verify row counts
 # MAGIC %sql
-# MAGIC SELECT 'policies' AS table_name, count(*) AS row_count FROM hls_fde_dev.specialty_insurance.policies
+# MAGIC SELECT 'policies' AS table_name, count(*) AS row_count FROM IDENTIFIER(catalog_name || '.' || schema_name || '.policies')
 # MAGIC UNION ALL
-# MAGIC SELECT 'claims', count(*) FROM hls_fde_dev.specialty_insurance.claims
+# MAGIC SELECT 'claims', count(*) FROM IDENTIFIER(catalog_name || '.' || schema_name || '.claims')
 # MAGIC UNION ALL
-# MAGIC SELECT 'renewals', count(*) FROM hls_fde_dev.specialty_insurance.renewals
+# MAGIC SELECT 'renewals', count(*) FROM IDENTIFIER(catalog_name || '.' || schema_name || '.renewals')
 # MAGIC UNION ALL
-# MAGIC SELECT 'exposures', count(*) FROM hls_fde_dev.specialty_insurance.exposures;
+# MAGIC SELECT 'exposures', count(*) FROM IDENTIFIER(catalog_name || '.' || schema_name || '.exposures');
