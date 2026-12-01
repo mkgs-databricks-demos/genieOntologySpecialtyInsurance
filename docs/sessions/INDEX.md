@@ -2,6 +2,7 @@
 
 Reverse-chronological.
 
+* [2026-12-01 — Wave 7 / session 11 — Benchmark Baseline & Tuning Plan 01 (edit, pass)](2026-12-01_w7-11-benchmark-baseline.md)
 * [2026-12-01 — Wave 6 / session 10c — Benchmark Questions: Cross-View (edit, pass)](2026-12-01_w6-10c-cross-view-benchmark.md)
 * [2026-12-01 — Wave 6 / session 10b — Benchmark Questions: View Group B (edit, pass)](2026-12-01_w6-10b-benchmark-group-b.md)
 * [2026-12-01 — Wave 6 / session 10a — Benchmark Questions: View Group A (edit, pass)](2026-12-01_w6-10a-benchmark-group-a.md)
