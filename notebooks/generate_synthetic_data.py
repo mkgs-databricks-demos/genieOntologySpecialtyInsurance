@@ -149,8 +149,11 @@
 # MAGIC   CROSS JOIN underwriters u
 # MAGIC   WHERE rand() < 0.012
 # MAGIC )
+# MAGIC -- policy_id must be unique: row_number() gives a dense 1..N sequence. (monotonically_increasing_id()
+# MAGIC -- encodes the partition in the high bits, and lpad(..., 6) truncated those values, collapsing each
+# MAGIC -- non-zero partition to a single repeated id.)
 # MAGIC SELECT
-# MAGIC   concat('POL-', lpad(cast(monotonically_increasing_id() AS STRING), 6, '0')) AS policy_id,
+# MAGIC   concat('POL-', lpad(cast(row_number() OVER (ORDER BY inception_date, cedant_name, sub_line, carrier_name, broker_name, underwriter_name) AS STRING), 6, '0')) AS policy_id,
 # MAGIC   cedant_name,
 # MAGIC   concat(sub_line, ' Facility - ', substr(cedant_name, 1, 10)) AS facility_name,
 # MAGIC   line_of_business,
@@ -169,6 +172,17 @@
 # MAGIC   policy_status,
 # MAGIC   renewal_flag
 # MAGIC FROM base;
+
+# COMMAND ----------
+
+# DBTITLE 1,Validate policy_id is unique
+# MAGIC %sql
+# MAGIC -- Fail fast if policy_id is not unique: claims, renewals and exposures join to policies on it,
+# MAGIC -- and a repeated key makes every join many_to_many.
+# MAGIC SELECT assert_true(count(*) = count(DISTINCT policy_id), 'policies.policy_id is not unique') AS policy_id_unique,
+# MAGIC        count(*) AS policy_rows,
+# MAGIC        count(DISTINCT policy_id) AS distinct_policy_ids
+# MAGIC FROM IDENTIFIER(catalog_name || '.' || schema_name || '.policies');
 
 # COMMAND ----------
 
