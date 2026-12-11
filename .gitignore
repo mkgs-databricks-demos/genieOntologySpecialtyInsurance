@@ -7,6 +7,9 @@ __pycache__/
 # ontology-metric-views/
 # ontology-genie-agents/
 
+# Build-wave status files written by genie-build-waves sessions
+.build-status/
+
 # Local overrides
 variable-overrides.json
 targets.local.yml

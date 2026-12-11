@@ -1,13 +1,16 @@
 {
   "target_catalog": "hls_fde_dev",
   "target_schema": "specialty_insurance",
-  "domain_name": "specialty_insurance",
-  "domain_context": "Specialty insurance broking analytics across Marine, Aviation, and Construction lines of business. Covers policy lifecycle, claims management, renewal pipeline, and exposure analysis for commercial and specialty risk. Key metrics include loss ratio, gross written premium (GWP), net written premium (NWP), combined ratio, reserve adequacy, ceded premium ratio, and renewal retention rate. Personas include underwriters, actuarial analysts, risk analytics leads, and placement brokers.",
+  "domain_name": "mkgs_insurance",
+  "domain_context": "Underwriting analytics for one specialty insurance carrier's own book across Marine, Aviation and Construction, seen from the carrier's underwriting team. The book is written through the group's writing entities (syndicate and insurance companies); brokers are the distribution channel that submits and places business, and other markets appear only as renewal competitors. Covers the submission funnel, policy lifecycle, written and earned premium, brokerage and underwriting expenses, outwards reinsurance (quota share and excess of loss), claims and their quarterly development, the renewal pipeline and insured exposures. Key metrics: gross and net written premium, earned premium, gross and net loss ratio on an earned basis, expense ratio, combined ratio, ceded premium ratio, reserve adequacy and development (incurred and paid triangles by accident year and underwriting year, age-to-age factors, favorable or adverse development), quote ratio and hit ratio by broker and class, risk-adjusted rate change, exposure change and renewal retention. Personas: underwriters, class and portfolio managers, pricing actuaries, reserving actuaries, claims managers, the outwards reinsurance team and underwriting leadership. Investment income and the operating ratio are out of scope (finance).",
   "source_tables": [
     "hls_fde_dev.specialty_insurance.policies",
+    "hls_fde_dev.specialty_insurance.submissions",
     "hls_fde_dev.specialty_insurance.claims",
+    "hls_fde_dev.specialty_insurance.claim_valuations",
     "hls_fde_dev.specialty_insurance.renewals",
     "hls_fde_dev.specialty_insurance.exposures"
   ],
-  "max_metric_views_per_agent": 50
+  "max_metric_views_per_agent": 30,
+  "sdk_distribution": "wheel"
 }
