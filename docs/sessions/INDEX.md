@@ -2,6 +2,7 @@
 
 Reverse-chronological.
 
+* [2026-12-11 — Generator fixes and start-here branch for main (interactive; policy_id fix, carrier perspective, six tables)](2026-12-11_start-here-generator-fixes.md)
 * [2026-12-01 — Wave 14 / session 18 — Independent Report Simulation (edit, pass; 30/32 = 93.75%)](2026-12-01_w14-18-report-simulation.md)
 * [2026-12-01 — Wave 13 / session 17 — Tuning Iteration 6 (Conditional) & Tuning Summary (edit, pass; converged at iteration 4)](2026-12-01_w13-17-tuning-iteration-6-converged-summary.md)
 * [2026-12-01 — Wave 12 / session 16 — Tuning Iteration 5 (Conditional, MV-First) (edit, pass; converged at iteration 4)](2026-12-01_w12-16-tuning-iteration-5-converged.md)
