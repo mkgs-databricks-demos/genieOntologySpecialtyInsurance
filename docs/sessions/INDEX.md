@@ -2,6 +2,7 @@
 
 Reverse-chronological index of build-wave session summaries.
 
+* 2026-12-12 | wave 5 | session 09 | [Genie Agent Deployment & Probe](2026-12-12_w5-09-agent-deployment.md) | edit | pass
 * 2026-12-12 | wave 4 | session 08 | [Genie Agent Curation](2026-12-12_w4-08-agent-curation.md) | edit | pass
 * 2026-12-12 | wave 4 | session 07 | [UC Pages Registration](2026-12-12_w4-07-uc-pages.md) | edit | pass
 * 2026-12-12 | wave 3 | session 06 | [Metric View Registration & Smoke Tests](2026-12-12_w3-06-metric-view-registration.md) | edit | pass
