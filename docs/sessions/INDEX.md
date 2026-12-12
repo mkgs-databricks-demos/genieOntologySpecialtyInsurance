@@ -2,6 +2,7 @@
 
 Reverse-chronological index of build-wave session summaries.
 
+* 2026-12-12 | wave 3 | session 06 | [Metric View Registration & Smoke Tests](2026-12-12_w3-06-metric-view-registration.md) | edit | pass
 * 2026-12-12 | wave 2 | session 05 | [Metric View YAML Synthesis](2026-12-12_w2-05-metric-view-synthesis.md) | edit | pass
 * 2026-12-12 | wave 1 | session 04 | [Deep EDA & Join Cardinality](2026-12-12_w1-04-deep-eda.md) | edit | pass
 * 2026-12-12 | wave 1 | session 03 | [Supplemental Context Extraction](2026-12-12_w1-03-supplemental-context.md) | edit | pass
