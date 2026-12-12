@@ -171,7 +171,7 @@ measures:
       abbreviation: compact
   - name: Lost Premium
     expr: SUM(source.prior_gwp) FILTER (WHERE source.renewal_status = 'Lost to Competitor')
-    comment: "Expiring GWP of renewals lost to competitors, USD"
+    comment: "Expiring GWP of renewals lost to competitors, USD. Already limited to Renewal Status 'Lost to Competitor': use the measure as is, no extra Renewal Status filter"
     format:
       type: currency
       currency_code: USD

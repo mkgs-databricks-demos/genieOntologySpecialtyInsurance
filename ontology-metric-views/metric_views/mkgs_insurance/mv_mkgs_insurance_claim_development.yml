@@ -62,7 +62,7 @@ dimensions:
       - calendar year
   - name: Development Months
     expr: source.development_months
-    comment: "Development age in months from the start of the accident year (3, 6, 9, ...). Ages 51-60 hold a single claim (thin tail)"
+    comment: "Development age in months from the start of the accident year (3, 6, 9, ...). Ages 51-60 hold a single claim (thin tail). Age-to-age factors are reported at the target age: the factor 'into' or 'to' age N (from the prior valuation to N) is the row with Development Months = N"
     synonyms:
       - development age
       - maturity
@@ -213,7 +213,7 @@ measures:
       abbreviation: compact
   - name: Incurred Age-to-Age Factor
     expr: MEASURE(`Incurred on Known Claims`) / NULLIF(MEASURE(`Incurred at Prior Valuation`), 0)
-    comment: "Incurred link ratio from the previous development age to this one on the same claims (group by Development Months and Accident Year). A ratio, e.g. 1.05 = 5% upward development; not a percentage"
+    comment: "Incurred link ratio from the previous development age to this one on the same claims (group by Development Months and Accident Year). The factor at Development Months = N is the development INTO age N (from the prior valuation to N), so 'the factor into the 3-month age' filters Development Months = 3, not the next age. A ratio, e.g. 1.05 = 5% upward development; not a percentage"
     synonyms:
       - link ratio
       - development factor

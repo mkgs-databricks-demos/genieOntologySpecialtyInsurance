@@ -36,7 +36,7 @@ dimensions:
       - risk type
   - name: Territory
     expr: source.territory
-    comment: "Operating territory of the asset"
+    comment: "Operating territory of the asset, stored as these values: Asia-Pacific, Baltic Sea, Europe, Global, LEO (low earth orbit, satellites), London, Mediterranean, Middle East, Middle East Gulf, North America, North Atlantic, North Sea, Offshore, South Pacific, Southeast Asia, Trans-Atlantic, UK. Filter on the stored value (e.g. 'LEO', not 'Low Earth Orbit')"
     synonyms:
       - region
       - operating area

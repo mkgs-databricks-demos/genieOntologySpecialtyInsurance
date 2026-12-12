@@ -10,7 +10,8 @@ comment: >-
   and Construction book. One row per policy; amounts in USD. Policy incurred losses come from the claims table summed per
   policy, so gross and net loss ratio, expense ratio and combined ratio are on an earned basis by policy cohort
   (underwriting year, line, class, writing entity, broker). Policy ID is the shared key to the claims, claim development,
-  renewals, exposure and submissions views.
+  renewals, exposure and submissions views. All ratio measures (loss, expense, combined, ceded, retention ratios) are
+  fractions 0-1: return them as is, never multiplied by 100; shares and ratios derived across views use the same 0-1 basis.
 
 source: >-
   SELECT p.policy_id, p.inception_date, p.expiry_date, p.cancellation_date, p.underwriting_year, p.policy_status,
@@ -49,6 +50,7 @@ dimensions:
       date_format: year_month_day
   - name: Inception Month
     expr: DATE_TRUNC('MONTH', source.inception_date)
+    comment: "Month the policy incepted; 'policies incepted in <month>' counts every policy with that inception month, new and renewal"
     format:
       type: date
       date_format: locale_short_month
@@ -70,7 +72,7 @@ dimensions:
       - policy state
   - name: Is Renewal Policy
     expr: source.renewal_flag
-    comment: "True when the policy renewed a prior policy (new vs renewal business). Does not reconcile one-for-one with Bound renewals in the renewals view"
+    comment: "True when the policy renewed a prior policy (new vs renewal business). Does not reconcile one-for-one with Bound renewals in the renewals view. 'New policies incepted' means all policies by inception date; filter on this flag only when the question contrasts new and renewal business"
     synonyms:
       - renewal flag
       - new or renewal
@@ -134,7 +136,7 @@ measures:
       - number of policies
   - name: Gross Written Premium
     expr: SUM(source.gwp)
-    comment: "Gross written premium in USD, before outwards reinsurance"
+    comment: "Gross written premium in USD, before outwards reinsurance. The default meaning of an unqualified 'premium': return this one measure unless net, earned or ceded premium is asked"
     synonyms:
       - GWP
       - gross premium written
@@ -260,7 +262,7 @@ measures:
       abbreviation: compact
   - name: Gross Loss Ratio
     expr: MEASURE(`Incurred Losses`) / NULLIF(MEASURE(`Earned Premium`), 0)
-    comment: "Incurred losses / earned premium, fraction 0-1 (0.65 = 65%), policy-cohort (underwriting year) earned basis. Ratio of sums, never an average of row ratios"
+    comment: "Incurred losses / earned premium, fraction 0-1 (0.65 = 65%), policy-cohort (underwriting year) earned basis. Ratio of sums, never an average of row ratios. Return the measure as is; do not multiply by 100"
     synonyms:
       - loss ratio
       - incurred loss ratio

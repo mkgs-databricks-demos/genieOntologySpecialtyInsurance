@@ -131,7 +131,7 @@ dimensions:
 measures:
   - name: Claim Count
     expr: COUNT(1)
-    comment: "Number of claims, all statuses"
+    comment: "Number of claims, all statuses. The claim count of record: answer 'how many claims' from this measure (Policy Claim Count in mv_mkgs_insurance_premium is a per-policy attribute, not the claim count)"
     synonyms:
       - number of claims
       - claims
@@ -156,7 +156,7 @@ measures:
       - closed claims
   - name: Incurred Losses
     expr: SUM(source.incurred_amount)
-    comment: "Gross incurred losses = paid + case reserve, USD, at the latest valuation (excludes IBNR)"
+    comment: "Gross incurred losses = paid + case reserve, USD, at the latest valuation (excludes IBNR). The default for unqualified 'incurred', 'incurred losses' or 'claim activity'; use Incurred Including IBNR only when IBNR or ultimate is asked"
     synonyms:
       - incurred
       - gross incurred
@@ -256,7 +256,7 @@ measures:
         places: 1
   - name: Recovery Ratio
     expr: MEASURE(`Reinsurance Recoverable`) / NULLIF(MEASURE(`Incurred Losses`), 0)
-    comment: "Reinsurance recoverable / gross incurred, fraction 0-1"
+    comment: "Reinsurance recoverable / gross incurred, fraction 0-1 (0.25 = 25%). Return the measure as is; do not multiply by 100 or recompute it"
     synonyms:
       - reinsurance recovery rate
     format:

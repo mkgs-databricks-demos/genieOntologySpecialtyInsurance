@@ -87,7 +87,7 @@ dimensions:
 measures:
   - name: Submission Count
     expr: COUNT(1)
-    comment: "Number of submissions received (all statuses)"
+    comment: "Number of submissions received (all statuses). Every submission comes from a broker, so 'submissions brokers sent us' is this total; break down by Broker only when asked"
     synonyms:
       - submissions
       - number of submissions
@@ -155,7 +155,7 @@ measures:
       abbreviation: compact
   - name: Bound Gross Written Premium
     expr: SUM(bound_policy.gwp)
-    comment: "Gross written premium of the policies bound from these submissions, USD"
+    comment: "Gross written premium of the policies bound from these submissions, USD. Use this measure (not policy GWP from the premium view) for 'premium from submissions' or 'premium we bound from submissions'"
     synonyms:
       - bound GWP
       - bound premium

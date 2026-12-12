@@ -15,5 +15,35 @@
       "accuracy": 0.8125
     },
     "changes": []
+  },
+  {
+    "iteration": 1,
+    "label": "iteration_01",
+    "eval_run_id": "01f1f643eda2184dbf71fa1bd769df6e",
+    "started_at": "2026-12-12T15:51:43+00:00",
+    "tuning": {
+      "n": 115,
+      "correct": 97,
+      "accuracy": 0.8434782608695652
+    },
+    "holdout": {
+      "n": 32,
+      "correct": 27,
+      "accuracy": 0.84375
+    },
+    "changes": [
+      {"plan": "tuning_plan_01.md", "action": 1, "step": 1},
+      {"plan": "tuning_plan_01.md", "action": 2, "step": 1},
+      {"plan": "tuning_plan_01.md", "action": 3, "step": 1},
+      {"plan": "tuning_plan_01.md", "action": 4, "step": 1},
+      {"plan": "tuning_plan_01.md", "action": 5, "step": 1},
+      {"plan": "tuning_plan_01.md", "action": 6, "step": 1},
+      {"plan": "tuning_plan_01.md", "action": 7, "step": 1},
+      {"plan": "tuning_plan_01.md", "action": 8, "step": 1},
+      {"plan": "tuning_plan_01.md", "action": 9, "step": 1},
+      {"plan": "tuning_plan_01.md", "action": 10, "step": 1},
+      {"plan": "tuning_plan_01.md", "action": 11, "step": 1},
+      {"plan": "tuning_plan_01.md", "action": 12, "step": 1}
+    ]
   }
 ]
