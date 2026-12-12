@@ -1,0 +1,122 @@
+{
+  "config": {
+    "sample_questions": [
+      {
+        "id": "04cba737434a5c00b57fc29f5e9e3113",
+        "question": [
+          "What is the incurred age-to-age factor by accident year and development months?"
+        ]
+      },
+      {
+        "id": "3189db0335cc5b5b9b1e8af0ec38fdb3",
+        "question": [
+          "Which brokers have the highest hit ratio on submissions?"
+        ]
+      },
+      {
+        "id": "6602973eabb1513c8ad03dac51577c5d",
+        "question": [
+          "What is the total sum insured by territory and asset type?"
+        ]
+      },
+      {
+        "id": "8e5b4052d7665847b824eb6899220fd3",
+        "question": [
+          "What is the renewal retention rate and risk-adjusted rate change by line of business?"
+        ]
+      },
+      {
+        "id": "e201a7e01c0b5b158110be77497e62ee",
+        "question": [
+          "What is the combined ratio by writing entity?"
+        ]
+      },
+      {
+        "id": "e29c47a9155753229549324e2e7efc9c",
+        "question": [
+          "What is gross written premium and net written premium by line of business and underwriting year?"
+        ]
+      },
+      {
+        "id": "eaf749d3cf3c5047afb75085f14f3b90",
+        "question": [
+          "What is the gross loss ratio and net loss ratio by underwriting year?"
+        ]
+      },
+      {
+        "id": "f5905f4f11be54d68f479103ba4a23c3",
+        "question": [
+          "How many claims are outstanding by line of business, and what are the total reserves?"
+        ]
+      }
+    ]
+  },
+  "data_sources": {
+    "tables": [
+      {
+        "identifier": "${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development"
+      },
+      {
+        "identifier": "${target_catalog}.${target_schema}.mv_mkgs_insurance_claims"
+      },
+      {
+        "identifier": "${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure"
+      },
+      {
+        "identifier": "${target_catalog}.${target_schema}.mv_mkgs_insurance_premium"
+      },
+      {
+        "identifier": "${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals"
+      },
+      {
+        "identifier": "${target_catalog}.${target_schema}.mv_mkgs_insurance_submissions"
+      }
+    ]
+  },
+  "instructions": {
+    "example_question_sqls": [
+      {
+        "id": "b986da1b7146546c9ff9781543304b88",
+        "question": [
+          "Who are the top 5 brokers by gross written premium, and what is their hit ratio?"
+        ],
+        "sql": [
+          "WITH p AS (",
+          "  SELECT `Broker`, MEASURE(`Gross Written Premium`) AS gross_written_premium FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY `Broker`",
+          "), s AS (",
+          "  SELECT `Broker`, MEASURE(`Hit Ratio`) AS hit_ratio FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_submissions GROUP BY `Broker`",
+          ")",
+          "SELECT p.`Broker`, p.gross_written_premium, s.hit_ratio",
+          "FROM p LEFT JOIN s ON p.`Broker` = s.`Broker`",
+          "ORDER BY p.gross_written_premium DESC",
+          "LIMIT 5"
+        ]
+      },
+      {
+        "id": "bbc55b41279854dbafbac1514e4a13dc",
+        "question": [
+          "How did gross written premium change year over year by line of business?"
+        ],
+        "sql": [
+          "WITH y AS (",
+          "  SELECT `Line of Business`, `Underwriting Year`, MEASURE(`Gross Written Premium`) AS gross_written_premium FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY `Line of Business`, `Underwriting Year`",
+          ")",
+          "SELECT `Line of Business`, `Underwriting Year`, gross_written_premium,",
+          "  gross_written_premium - LAG(gross_written_premium) OVER (PARTITION BY `Line of Business` ORDER BY `Underwriting Year`) AS yoy_change,",
+          "  gross_written_premium / LAG(gross_written_premium) OVER (PARTITION BY `Line of Business` ORDER BY `Underwriting Year`) - 1 AS yoy_change_pct",
+          "FROM y",
+          "ORDER BY `Line of Business`, `Underwriting Year`"
+        ]
+      }
+    ],
+    "text_instructions": [
+      {
+        "content": [
+          "To compare measures that live in different metric views (for example claims, renewals or submissions against premium), aggregate each view separately with MEASURE() in its own CTE grouped by the shared dimension (Policy ID, Broker, Line of Business, Writing Entity or Underwriting Year), then join the CTE results on that dimension."
+        ],
+        "id": "7db0f891b7285fb9a25068be80377a8b"
+      }
+    ]
+  },
+  "version": 2
+}

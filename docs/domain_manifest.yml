@@ -1,0 +1,25 @@
+domains:
+- name: mkgs_insurance
+  description: Underwriting analytics for one specialty carrier's own book (Marine,
+    Aviation, Construction).
+  subdomains:
+  - name: claims
+    description: Claim counts, incurred, paid, reserves, recoveries and quarterly
+      development triangles.
+    metric_views:
+    - mv_mkgs_insurance_claim_development
+    - mv_mkgs_insurance_claims
+    agent: mkgs_insurance_agent
+  - name: renewals
+    description: Renewal pipeline, retention, rate and exposure change.
+    metric_views:
+    - mv_mkgs_insurance_renewals
+    agent: mkgs_insurance_agent
+  - name: underwriting
+    description: Submission funnel, written and earned premium, expenses, outwards
+      reinsurance, loss and combined ratios, insured exposures.
+    metric_views:
+    - mv_mkgs_insurance_exposure
+    - mv_mkgs_insurance_premium
+    - mv_mkgs_insurance_submissions
+    agent: mkgs_insurance_agent
