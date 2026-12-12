@@ -14,7 +14,8 @@ comment: >-
   IBNR, reinsurance recoverables and net incurred by accident year or underwriting year and development age, with
   age-to-age (link) factors and reserve development on known claims (positive = adverse, negative = favorable). Amounts in
   USD. Values are cumulative snapshots per valuation date: group by Valuation Date or Development Months, or use the
-  Latest Valuation measures. The latest valuation (as-of date) is a partial quarter.
+  Latest Valuation measures. The latest valuation (as-of date) is a partial quarter. Amounts expressed "as a
+  percentage of" premium or of another view's measure are 0-1 fractions (0.55 = 55%), never multiplied by 100.
 
 source: >-
   SELECT v.claim_id, v.policy_id, v.valuation_date, v.accident_year, v.underwriting_year, v.development_months,

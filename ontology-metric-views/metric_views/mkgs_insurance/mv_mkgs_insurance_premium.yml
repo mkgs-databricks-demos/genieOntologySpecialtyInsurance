@@ -134,6 +134,9 @@ measures:
     comment: "Number of policies"
     synonyms:
       - number of policies
+      - policies incepted
+      - new policies incepted
+      - policies written
   - name: Gross Written Premium
     expr: SUM(source.gwp)
     comment: "Gross written premium in USD, before outwards reinsurance. The default meaning of an unqualified 'premium': return this one measure unless net, earned or ceded premium is asked"

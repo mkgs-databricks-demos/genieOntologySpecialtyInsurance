@@ -9,6 +9,9 @@ comment: >-
   claim counts by status, gross incurred, paid, case reserves, IBNR, reinsurance recoverables and net incurred, with
   policy attributes (line, class, writing entity, broker, underwriter) from the claim's policy. Amounts in USD. For loss
   ratio and combined ratio use mv_mkgs_insurance_premium; for development over time use mv_mkgs_insurance_claim_development.
+  All ratio measures are fractions 0-1 (0.25 = 25%) and are returned as is. Shares, percentages and ratios derived
+  from these amounts, alone or across views (e.g. reserves / net earned premium, a line's share of incurred), use the
+  same 0-1 basis: never multiply by 100.
 
 source: ${source_catalog}.${source_schema}.claims
 
@@ -259,6 +262,9 @@ measures:
     comment: "Reinsurance recoverable / gross incurred, fraction 0-1 (0.25 = 25%). Return the measure as is; do not multiply by 100 or recompute it"
     synonyms:
       - reinsurance recovery rate
+      - recovery percentage
+      - percentage recovered from reinsurers
+      - reinsurance recovery percentage
     format:
       type: percentage
       decimal_places:

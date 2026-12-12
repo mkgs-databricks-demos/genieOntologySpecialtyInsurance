@@ -2,6 +2,7 @@
 
 Reverse-chronological index of build-wave session summaries.
 
+* 2026-12-12 | wave 9 | session 13 | [Tuning Iteration 2 (MV-First)](2026-12-12_w9-13-tuning-iteration-02.md) | edit | pass
 * 2026-12-12 | wave 8 | session 12 | [Tuning Iteration 1 (MV-First)](2026-12-12_w8-12-tuning-iteration-01.md) | edit | pass
 * 2026-12-12 | wave 7 | session 11 | [Benchmark Baseline & Tuning Plan 01](2026-12-12_w7-11-benchmark-baseline.md) | edit | pass
 * 2026-12-12 | wave 6 | session 10c | [Benchmark Questions: Cross-View](2026-12-12_w6-10c-cross-view-benchmark.md) | edit | pass
