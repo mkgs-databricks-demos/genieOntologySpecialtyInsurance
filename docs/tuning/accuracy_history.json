@@ -192,5 +192,28 @@
       "correct": 100,
       "n": 115
     }
+  },
+  {
+    "changes": [
+      {
+        "action": 1,
+        "plan": "tuning_plan_05.md",
+        "step": 1
+      }
+    ],
+    "eval_run_id": "01f1f65ca0cc10328652d012f9d123cc",
+    "holdout": {
+      "accuracy": 0.78125,
+      "correct": 25,
+      "n": 32
+    },
+    "iteration": 5,
+    "label": "iteration_05",
+    "started_at": "2026-12-12T18:48:31+00:00",
+    "tuning": {
+      "accuracy": 0.8608695652173913,
+      "correct": 99,
+      "n": 115
+    }
   }
 ]
