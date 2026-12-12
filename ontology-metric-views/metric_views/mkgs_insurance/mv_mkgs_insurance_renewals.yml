@@ -1,0 +1,221 @@
+# subdomain: renewals
+# Renewal pipeline. One row of source = one expiring policy up for renewal (1,365 rows at profiling).
+version: 1.1
+comment: >-
+  Renewal pipeline metrics for expiring policies: renewal outcomes (Bound, Declined, Lost to Competitor, still Quoted),
+  renewal retention by count and by premium, expiring and quoted premium, risk-adjusted rate change (RARC), exposure
+  change and the prior three-year loss ratio, all premium-weighted by expiring GWP. Policy attributes (line, class,
+  writing entity, broker, underwriter) come from the expiring policy. Amounts in USD. Competitors appear only as the
+  market a renewal was lost to.
+
+source: ${source_catalog}.${source_schema}.renewals
+
+joins:
+  # verified: renewals -> policies on policy_id = policy_id, one_to_one, orphan_rate 0.0
+  - name: expiring_policy
+    source: ${source_catalog}.${source_schema}.policies
+    on: source.policy_id = expiring_policy.policy_id
+    cardinality: many_to_one
+    rely:
+      at_most_one_match: true
+
+dimensions:
+  - name: Renewal ID
+    expr: source.renewal_id
+  - name: Policy ID
+    expr: source.policy_id
+    comment: "Expiring policy being renewed; shared key to the premium, claims, claim development, exposure and submissions views"
+  - name: Renewal Date
+    expr: source.renewal_date
+    comment: "Renewal (expiry) date of the expiring policy"
+    format:
+      type: date
+      date_format: year_month_day
+  - name: Renewal Month
+    expr: DATE_TRUNC('MONTH', source.renewal_date)
+    format:
+      type: date
+      date_format: locale_short_month
+  - name: Renewal Quarter
+    expr: DATE_TRUNC('QUARTER', source.renewal_date)
+  - name: Renewal Year
+    expr: YEAR(source.renewal_date)
+  - name: Renewal Status
+    expr: source.renewal_status
+    comment: "Bound (renewed), Declined (by the carrier), Lost to Competitor, or Quoted (still undecided)"
+    synonyms:
+      - renewal outcome
+  - name: Broker Recommendation
+    expr: source.broker_recommendation
+    comment: "Broker's recommendation to the insured: Renew, Shop or Restructure"
+  - name: Competing Carrier
+    expr: source.competing_carrier
+    comment: "Competing market named on the renewal (mostly where the renewal was lost); null when no competitor is named"
+    synonyms:
+      - competitor
+      - competing market
+  - name: Line of Business
+    expr: expiring_policy.line_of_business
+    comment: "Marine, Aviation or Construction (expiring policy)"
+    synonyms:
+      - line
+      - LOB
+  - name: Sub Line
+    expr: expiring_policy.sub_line
+    comment: "Class of business within the line (expiring policy)"
+    synonyms:
+      - class
+      - class of business
+  - name: Writing Entity
+    expr: expiring_policy.writing_entity
+    synonyms:
+      - syndicate
+      - carrier entity
+  - name: Broker
+    expr: expiring_policy.broker_name
+    comment: "Placing broker of the expiring policy"
+    synonyms:
+      - placing broker
+      - intermediary
+  - name: Underwriter
+    expr: expiring_policy.underwriter_name
+  - name: Insured Name
+    expr: expiring_policy.cedant_name
+    synonyms:
+      - insured
+      - client
+  - name: Expiring Underwriting Year
+    expr: expiring_policy.underwriting_year
+    comment: "Year of account of the expiring policy"
+    synonyms:
+      - underwriting year
+      - year of account
+
+measures:
+  - name: Renewal Count
+    expr: COUNT(1)
+    comment: "Expiring policies up for renewal (all statuses)"
+    synonyms:
+      - renewals
+      - renewable policies
+  - name: Renewed Count
+    expr: COUNT(1) FILTER (WHERE source.renewal_status = 'Bound')
+    comment: "Renewals bound"
+    synonyms:
+      - bound renewals
+  - name: Declined Renewal Count
+    expr: COUNT(1) FILTER (WHERE source.renewal_status = 'Declined')
+    comment: "Renewals declined by the carrier"
+  - name: Lost to Competitor Count
+    expr: COUNT(1) FILTER (WHERE source.renewal_status = 'Lost to Competitor')
+    comment: "Renewals lost to another market"
+    synonyms:
+      - lost renewals
+  - name: Pending Renewal Count
+    expr: COUNT(1) FILTER (WHERE source.renewal_status = 'Quoted')
+    comment: "Renewals still at Quoted (no decision yet)"
+    synonyms:
+      - open renewals
+      - quoted renewals
+  - name: Decided Renewal Count
+    expr: COUNT(1) FILTER (WHERE source.renewal_status IN ('Bound', 'Declined', 'Lost to Competitor'))
+    comment: "Renewals with a decision (Bound, Declined or Lost to Competitor); excludes Quoted. Denominator of renewal retention"
+  - name: Renewal Retention Rate
+    expr: MEASURE(`Renewed Count`) / NULLIF(MEASURE(`Decided Renewal Count`), 0)
+    comment: "Renewed (Bound) / decided renewals (Bound + Declined + Lost to Competitor), by policy count, fraction 0-1. Excludes still-Quoted renewals. Not the reinsurance retention ratio"
+    synonyms:
+      - renewal retention
+      - retention rate
+      - renewal ratio
+      - renewal rate
+    format:
+      type: percentage
+      decimal_places:
+        type: exact
+        places: 1
+  - name: Premium Retention Rate
+    expr: SUM(source.prior_gwp) FILTER (WHERE source.renewal_status = 'Bound') / NULLIF(SUM(source.prior_gwp) FILTER (WHERE source.renewal_status IN ('Bound', 'Declined', 'Lost to Competitor')), 0)
+    comment: "Expiring GWP of Bound renewals / expiring GWP of decided renewals, fraction 0-1 (premium version of renewal retention)"
+    synonyms:
+      - premium renewal retention
+    format:
+      type: percentage
+      decimal_places:
+        type: exact
+        places: 1
+  - name: Expiring Premium
+    expr: SUM(source.prior_gwp)
+    comment: "Expiring (prior-term) gross written premium, USD"
+    synonyms:
+      - prior GWP
+      - expiring GWP
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Quoted Renewal Premium
+    expr: SUM(source.quoted_gwp)
+    comment: "Quoted renewal gross premium, USD"
+    synonyms:
+      - renewal quoted GWP
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Renewed Premium
+    expr: SUM(source.quoted_gwp) FILTER (WHERE source.renewal_status = 'Bound')
+    comment: "Quoted renewal premium of Bound renewals, USD"
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Lost Premium
+    expr: SUM(source.prior_gwp) FILTER (WHERE source.renewal_status = 'Lost to Competitor')
+    comment: "Expiring GWP of renewals lost to competitors, USD"
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Risk Adjusted Rate Change
+    expr: SUM(source.rate_change_pct * source.prior_gwp) / NULLIF(SUM(source.prior_gwp), 0) / 100
+    comment: "Risk-adjusted rate change (RARC) weighted by expiring GWP, fraction (0.025 = +2.5%); the source column is in percentage points. Renewal business only"
+    synonyms:
+      - RARC
+      - rate change
+      - price change
+      - risk adjusted rate
+    format:
+      type: percentage
+      decimal_places:
+        type: exact
+        places: 2
+  - name: Exposure Change
+    expr: SUM(source.exposure_change_pct * source.prior_gwp) / NULLIF(SUM(source.prior_gwp), 0) / 100
+    comment: "Exposure change vs expiring weighted by expiring GWP, fraction (0.03 = +3%); the source column is in percentage points"
+    synonyms:
+      - exposure movement
+      - volume change
+    format:
+      type: percentage
+      decimal_places:
+        type: exact
+        places: 2
+  - name: Premium Change
+    expr: (SUM(source.quoted_gwp) - SUM(source.prior_gwp)) / NULLIF(SUM(source.prior_gwp), 0)
+    comment: "Quoted renewal premium vs expiring premium, fraction (0.05 = +5%)"
+    format:
+      type: percentage
+      decimal_places:
+        type: exact
+        places: 2
+  - name: Prior Three Year Loss Ratio
+    expr: SUM(source.loss_ratio_prior_3yr * source.prior_gwp) / NULLIF(SUM(source.prior_gwp), 0)
+    comment: "Prior three-year loss ratio of the expiring accounts weighted by expiring GWP, fraction 0-1 (row values up to about 4.0); never a simple average"
+    synonyms:
+      - 3 year loss ratio
+      - account loss ratio
+    format:
+      type: percentage
+      decimal_places:
+        type: exact
+        places: 1

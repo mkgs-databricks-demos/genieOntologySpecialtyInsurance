@@ -1,0 +1,165 @@
+# subdomain: underwriting
+# Submission funnel. One row of source = one broker submission (8,750 rows at profiling).
+version: 1.1
+comment: >-
+  Submission funnel metrics for the carrier's underwriting team: submissions received from brokers, quotes issued and
+  policies bound, with quote ratio and hit ratio by broker, class, underwriter and received period. Only Bound
+  submissions link to a policy (Policy ID); the bound policy's writing entity and premium come through that link.
+
+source: ${source_catalog}.${source_schema}.submissions
+
+joins:
+  # verified: submissions -> policies on policy_id = policy_id, one_to_one (Bound rows only; policy_id null on unbound rows), orphan_rate 0.0
+  - name: bound_policy
+    source: ${source_catalog}.${source_schema}.policies
+    on: source.policy_id = bound_policy.policy_id
+    cardinality: many_to_one
+    rely:
+      at_most_one_match: true
+
+dimensions:
+  - name: Submission ID
+    expr: source.submission_id
+  - name: Policy ID
+    expr: source.policy_id
+    comment: "Policy written from the submission; set only when the submission is Bound. Shared key to the premium, claims, renewals and exposure views"
+  - name: Received Date
+    expr: source.received_date
+    comment: "Date the submission was received by underwriting"
+    format:
+      type: date
+      date_format: year_month_day
+  - name: Received Month
+    expr: DATE_TRUNC('MONTH', source.received_date)
+    format:
+      type: date
+      date_format: locale_short_month
+  - name: Received Quarter
+    expr: DATE_TRUNC('QUARTER', source.received_date)
+  - name: Received Year
+    expr: YEAR(source.received_date)
+  - name: Submission Type
+    expr: source.submission_type
+    comment: "New business or Renewal"
+    synonyms:
+      - new or renewal
+      - business type
+  - name: Submission Status
+    expr: source.submission_status
+    comment: "Received (not yet actioned), Quoted, Bound, Declined (by the carrier) or Not Taken Up (quote not accepted by the broker/insured)"
+    synonyms:
+      - submission outcome
+  - name: Line of Business
+    expr: source.line_of_business
+    comment: "Marine, Aviation or Construction"
+    synonyms:
+      - line
+      - LOB
+  - name: Sub Line
+    expr: source.sub_line
+    comment: "Class of business within the line"
+    synonyms:
+      - class
+      - class of business
+  - name: Broker
+    expr: source.broker_name
+    comment: "Submitting broker"
+    synonyms:
+      - placing broker
+      - intermediary
+      - producing broker
+  - name: Underwriter
+    expr: source.underwriter_name
+    comment: "Handling underwriter"
+  - name: Insured Name
+    expr: source.cedant_name
+    synonyms:
+      - insured
+      - client
+      - cedant
+  - name: Writing Entity
+    expr: bound_policy.writing_entity
+    comment: "Writing entity of the bound policy; null for submissions that were not bound"
+    synonyms:
+      - syndicate
+      - carrier entity
+
+measures:
+  - name: Submission Count
+    expr: COUNT(1)
+    comment: "Number of submissions received (all statuses)"
+    synonyms:
+      - submissions
+      - number of submissions
+  - name: Quoted Submission Count
+    expr: COUNT(1) FILTER (WHERE source.quoted_gwp IS NOT NULL)
+    comment: "Submissions where a quote was issued (quoted premium present), whatever the final status (Quoted, Bound or Not Taken Up)"
+    synonyms:
+      - quotes issued
+      - quotes
+  - name: Bound Submission Count
+    expr: COUNT(1) FILTER (WHERE source.submission_status = 'Bound')
+    comment: "Submissions bound into a policy"
+    synonyms:
+      - bound
+      - binds
+      - policies bound
+  - name: Declined Submission Count
+    expr: COUNT(1) FILTER (WHERE source.submission_status = 'Declined')
+    comment: "Submissions declined by the carrier"
+  - name: Not Taken Up Count
+    expr: COUNT(1) FILTER (WHERE source.submission_status = 'Not Taken Up')
+    comment: "Submissions quoted but not taken up by the broker/insured"
+    synonyms:
+      - NTU
+  - name: Quote Ratio
+    expr: MEASURE(`Quoted Submission Count`) / NULLIF(MEASURE(`Submission Count`), 0)
+    comment: "Quotes issued / submissions received, fraction 0-1"
+    synonyms:
+      - submission to quote ratio
+      - quote rate
+    format:
+      type: percentage
+      decimal_places:
+        type: exact
+        places: 1
+  - name: Hit Ratio
+    expr: MEASURE(`Bound Submission Count`) / NULLIF(MEASURE(`Quoted Submission Count`), 0)
+    comment: "Policies bound / quotes issued, fraction 0-1"
+    synonyms:
+      - quote to bind ratio
+      - bind ratio
+      - conversion rate
+      - strike rate
+    format:
+      type: percentage
+      decimal_places:
+        type: exact
+        places: 1
+  - name: Submission to Bind Ratio
+    expr: MEASURE(`Bound Submission Count`) / NULLIF(MEASURE(`Submission Count`), 0)
+    comment: "Policies bound / submissions received, fraction 0-1"
+    format:
+      type: percentage
+      decimal_places:
+        type: exact
+        places: 1
+  - name: Quoted Premium
+    expr: SUM(source.quoted_gwp)
+    comment: "Quoted gross premium of submissions with a quote, USD"
+    synonyms:
+      - quoted GWP
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Bound Gross Written Premium
+    expr: SUM(bound_policy.gwp)
+    comment: "Gross written premium of the policies bound from these submissions, USD"
+    synonyms:
+      - bound GWP
+      - bound premium
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact

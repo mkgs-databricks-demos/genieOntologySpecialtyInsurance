@@ -1,0 +1,294 @@
+# subdomain: claims
+# Claim-grain snapshot at the latest valuation. One row of source = one claim (2,940 rows at profiling);
+# claims equals the latest claim_valuations row per claim (0 mismatches).
+# Loss ratios need earned premium, which is per policy: they live in mv_mkgs_insurance_premium (claims pre-aggregated
+# per policy) so premium is never repeated per claim.
+version: 1.1
+comment: >-
+  Claim-level metrics at the latest valuation (as-of date) for the carrier's Marine, Aviation and Construction book:
+  claim counts by status, gross incurred, paid, case reserves, IBNR, reinsurance recoverables and net incurred, with
+  policy attributes (line, class, writing entity, broker, underwriter) from the claim's policy. Amounts in USD. For loss
+  ratio and combined ratio use mv_mkgs_insurance_premium; for development over time use mv_mkgs_insurance_claim_development.
+
+source: ${source_catalog}.${source_schema}.claims
+
+joins:
+  # verified: claims -> policies on policy_id = policy_id, many_to_one, orphan_rate 0.0
+  - name: policy
+    source: ${source_catalog}.${source_schema}.policies
+    on: source.policy_id = policy.policy_id
+    cardinality: many_to_one
+    rely:
+      at_most_one_match: true
+
+dimensions:
+  - name: Claim ID
+    expr: source.claim_id
+    synonyms:
+      - claim number
+      - claim reference
+  - name: Policy ID
+    expr: source.policy_id
+    comment: "Policy the claim is made against; shared key to the premium, claim development, renewals, exposure and submissions views"
+  - name: Loss Date
+    expr: source.loss_date
+    comment: "Date of the loss event"
+    format:
+      type: date
+      date_format: year_month_day
+  - name: Loss Month
+    expr: DATE_TRUNC('MONTH', source.loss_date)
+    format:
+      type: date
+      date_format: locale_short_month
+  - name: Notification Date
+    expr: source.notification_date
+    comment: "Date the claim was notified to the carrier"
+    format:
+      type: date
+      date_format: year_month_day
+  - name: Notification Month
+    expr: DATE_TRUNC('MONTH', source.notification_date)
+    format:
+      type: date
+      date_format: locale_short_month
+  - name: Accident Year
+    expr: source.accident_year
+    comment: "Year of the loss date"
+    synonyms:
+      - AY
+      - loss year
+      - occurrence year
+  - name: Underwriting Year
+    expr: source.underwriting_year
+    comment: "Year of account of the claim's policy (equals the policy's underwriting year)"
+    synonyms:
+      - year of account
+      - YOA
+      - policy year
+      - UW year
+  - name: Claim Status
+    expr: source.claim_status
+    comment: "Open, Closed or Reopened at the as-of date. Open and Reopened are separate values; 'outstanding' claims are Open plus Reopened"
+    synonyms:
+      - claim state
+  - name: Loss Type
+    expr: source.loss_type
+    comment: "Loss event category (e.g. Collision, Grounding, Weather Damage, Design Defect)"
+    synonyms:
+      - cause of loss
+      - peril
+  - name: Severity Band
+    expr: source.severity
+    comment: "Band by ultimate gross amount: Low, Medium, High, Catastrophic"
+    synonyms:
+      - severity
+      - severity band
+      - loss size band
+  - name: Adjuster
+    expr: source.adjuster_name
+    comment: "Loss adjuster firm handling the claim"
+    synonyms:
+      - loss adjuster
+      - adjuster name
+  - name: Line of Business
+    expr: policy.line_of_business
+    comment: "Marine, Aviation or Construction (from the claim's policy)"
+    synonyms:
+      - line
+      - LOB
+  - name: Sub Line
+    expr: policy.sub_line
+    comment: "Class of business within the line (from the claim's policy)"
+    synonyms:
+      - class
+      - class of business
+  - name: Writing Entity
+    expr: policy.writing_entity
+    comment: "Group writing entity of the claim's policy"
+    synonyms:
+      - syndicate
+      - carrier entity
+  - name: Broker
+    expr: policy.broker_name
+    comment: "Placing broker of the claim's policy"
+    synonyms:
+      - placing broker
+      - intermediary
+  - name: Underwriter
+    expr: policy.underwriter_name
+  - name: Insured Name
+    expr: policy.cedant_name
+    synonyms:
+      - insured
+      - client
+      - cedant
+  - name: Country of Risk
+    expr: policy.country_code
+    synonyms:
+      - country
+
+measures:
+  - name: Claim Count
+    expr: COUNT(1)
+    comment: "Number of claims, all statuses"
+    synonyms:
+      - number of claims
+      - claims
+  - name: Open Claim Count
+    expr: COUNT(1) FILTER (WHERE source.claim_status = 'Open')
+    comment: "Claims with status exactly 'Open'. Excludes Reopened claims (see Outstanding Claim Count for Open + Reopened)"
+    synonyms:
+      - open claims
+  - name: Reopened Claim Count
+    expr: COUNT(1) FILTER (WHERE source.claim_status = 'Reopened')
+    comment: "Claims with status 'Reopened'"
+  - name: Outstanding Claim Count
+    expr: COUNT(1) FILTER (WHERE source.claim_status IN ('Open', 'Reopened'))
+    comment: "Claims not closed: status Open or Reopened"
+    synonyms:
+      - outstanding claims
+      - open or reopened claims
+  - name: Closed Claim Count
+    expr: COUNT(1) FILTER (WHERE source.claim_status = 'Closed')
+    comment: "Claims with status 'Closed'"
+    synonyms:
+      - closed claims
+  - name: Incurred Losses
+    expr: SUM(source.incurred_amount)
+    comment: "Gross incurred losses = paid + case reserve, USD, at the latest valuation (excludes IBNR)"
+    synonyms:
+      - incurred
+      - gross incurred
+      - reported incurred
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Paid Losses
+    expr: SUM(source.paid_amount)
+    comment: "Gross paid losses to date, USD"
+    synonyms:
+      - paid
+      - paid claims
+      - gross paid
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Case Reserves
+    expr: SUM(source.reserve_amount)
+    comment: "Gross case reserves (outstanding), USD; 0 on Closed claims"
+    synonyms:
+      - outstanding reserve
+      - outstanding claims reserve
+      - OS reserve
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: IBNR
+    expr: SUM(source.ibnr_estimate)
+    comment: "IBNER/IBNR reserve held on these claims, USD; 0 on Closed claims"
+    synonyms:
+      - incurred but not reported
+      - IBNER
+      - IBNR reserve
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Total Reserves
+    expr: SUM(source.reserve_amount + source.ibnr_estimate)
+    comment: "Case reserves plus IBNR held, USD"
+    synonyms:
+      - held reserves
+      - carried reserves
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Incurred Including IBNR
+    expr: SUM(source.incurred_amount + source.ibnr_estimate)
+    comment: "Gross incurred plus IBNR held (paid + case reserve + IBNR), USD"
+    synonyms:
+      - ultimate incurred
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Reinsurance Recoverable
+    expr: SUM(source.ri_recoverable)
+    comment: "Reinsurance recoverable on incurred (quota share and excess of loss recoveries), USD"
+    synonyms:
+      - RI recoverable
+      - reinsurance recoveries
+      - recoverables
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Net Incurred Losses
+    expr: SUM(source.net_incurred)
+    comment: "Incurred net of reinsurance recoverable (incurred - RI recoverable), USD. Maximum per claim is 2,000,000 (looks capped; not confirmed)"
+    synonyms:
+      - net incurred
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Average Claim Severity
+    expr: MEASURE(`Incurred Losses`) / NULLIF(MEASURE(`Claim Count`), 0)
+    comment: "Gross incurred per claim, USD"
+    synonyms:
+      - average claim size
+      - average incurred
+    format:
+      type: currency
+      currency_code: USD
+  - name: Paid to Incurred Ratio
+    expr: MEASURE(`Paid Losses`) / NULLIF(MEASURE(`Incurred Losses`), 0)
+    comment: "Paid losses / incurred losses, fraction 0-1"
+    format:
+      type: percentage
+      decimal_places:
+        type: exact
+        places: 1
+  - name: Recovery Ratio
+    expr: MEASURE(`Reinsurance Recoverable`) / NULLIF(MEASURE(`Incurred Losses`), 0)
+    comment: "Reinsurance recoverable / gross incurred, fraction 0-1"
+    synonyms:
+      - reinsurance recovery rate
+    format:
+      type: percentage
+      decimal_places:
+        type: exact
+        places: 1
+  - name: Average Notification Lag Days
+    expr: AVG(DATEDIFF(source.notification_date, source.loss_date))
+    comment: "Average days from loss date to notification date"
+    synonyms:
+      - reporting lag
+    format:
+      type: number
+      decimal_places:
+        type: exact
+        places: 1
+
+materialization:
+  mode: relaxed
+  schedule: every 6 hours
+  materialized_views:
+    - name: claims_by_status_year_line
+      type: aggregated
+      dimensions:
+        - Claim Status
+        - Accident Year
+        - Underwriting Year
+        - Line of Business
+        - Severity Band
+      measures:
+        - "*"
+      refresh_policy: auto
+      cluster_by:
+        auto: true

@@ -1,0 +1,272 @@
+# subdomain: claims
+# Claim valuation grain. One row of source = one claim at one valuation date (22,274 rows at profiling): quarter-ends
+# from the notification quarter, plus the as-of date (a partial latest quarter). Every claim has a row at the as-of date
+# and one row per quarter in between (checked 2026-12-12: 2,940 of 2,940 claims).
+# Amounts are cumulative / snapshot values: they are NOT additive across valuation dates. Group by Valuation Date or by
+# Development Months, or use the "(Latest Valuation)" measures.
+# The source query adds per-claim window columns (plain SQL, no metric view window measures):
+#   is_latest_valuation  = the claim's last valuation row (equals the claims table)
+#   prior_*_to_date      = the same claim's value at the previous valuation (null on its first valuation)
+# so age-to-age factors and development are computed on the same claims at both ages.
+version: 1.1
+comment: >-
+  Quarterly claim development (loss triangles) for the carrier's book: cumulative gross paid and incurred, case reserves,
+  IBNR, reinsurance recoverables and net incurred by accident year or underwriting year and development age, with
+  age-to-age (link) factors and reserve development on known claims (positive = adverse, negative = favorable). Amounts in
+  USD. Values are cumulative snapshots per valuation date: group by Valuation Date or Development Months, or use the
+  Latest Valuation measures. The latest valuation (as-of date) is a partial quarter.
+
+source: >-
+  SELECT v.claim_id, v.policy_id, v.valuation_date, v.accident_year, v.underwriting_year, v.development_months,
+  v.claim_status_at_valuation, v.paid_to_date, v.case_reserve, v.ibnr_estimate, v.incurred_to_date,
+  v.ri_recoverable_to_date, v.net_incurred_to_date,
+  v.valuation_date = MAX(v.valuation_date) OVER (PARTITION BY v.claim_id) AS is_latest_valuation,
+  LAG(v.incurred_to_date) OVER (PARTITION BY v.claim_id ORDER BY v.valuation_date) AS prior_incurred_to_date,
+  LAG(v.paid_to_date) OVER (PARTITION BY v.claim_id ORDER BY v.valuation_date) AS prior_paid_to_date
+  FROM ${source_catalog}.${source_schema}.claim_valuations AS v
+
+joins:
+  # verified: claim_valuations -> claims on claim_id = claim_id, many_to_one, orphan_rate 0.0
+  - name: claim
+    source: ${source_catalog}.${source_schema}.claims
+    on: source.claim_id = claim.claim_id
+    cardinality: many_to_one
+    rely:
+      at_most_one_match: true
+  # verified: claim_valuations -> policies on policy_id = policy_id, many_to_one, orphan_rate 0.0
+  - name: policy
+    source: ${source_catalog}.${source_schema}.policies
+    on: source.policy_id = policy.policy_id
+    cardinality: many_to_one
+    rely:
+      at_most_one_match: true
+
+dimensions:
+  - name: Claim ID
+    expr: source.claim_id
+  - name: Policy ID
+    expr: source.policy_id
+    comment: "Shared key to the premium, claims, renewals, exposure and submissions views"
+  - name: Valuation Date
+    expr: source.valuation_date
+    comment: "Quarter-end valuation date, plus the as-of date as the latest (partial-quarter) valuation"
+    synonyms:
+      - as of date
+      - evaluation date
+    format:
+      type: date
+      date_format: year_month_day
+  - name: Valuation Year
+    expr: YEAR(source.valuation_date)
+    synonyms:
+      - calendar year
+  - name: Development Months
+    expr: source.development_months
+    comment: "Development age in months from the start of the accident year (3, 6, 9, ...). Ages 51-60 hold a single claim (thin tail)"
+    synonyms:
+      - development age
+      - maturity
+      - age
+  - name: Accident Year
+    expr: source.accident_year
+    comment: "Year of the loss date"
+    synonyms:
+      - AY
+      - loss year
+      - occurrence year
+  - name: Underwriting Year
+    expr: source.underwriting_year
+    comment: "Year of account of the claim's policy"
+    synonyms:
+      - year of account
+      - YOA
+      - UW year
+  - name: Claim Status at Valuation
+    expr: source.claim_status_at_valuation
+    comment: "Open, Closed or Reopened at the valuation date"
+  - name: Is Latest Valuation
+    expr: source.is_latest_valuation
+    comment: "True on each claim's latest valuation row (the as-of date); these rows equal the claims table"
+  - name: Loss Type
+    expr: claim.loss_type
+    synonyms:
+      - cause of loss
+      - peril
+  - name: Severity Band
+    expr: claim.severity
+    comment: "Band by ultimate gross amount: Low, Medium, High, Catastrophic"
+  - name: Line of Business
+    expr: policy.line_of_business
+    comment: "Marine, Aviation or Construction (from the claim's policy)"
+    synonyms:
+      - line
+      - LOB
+  - name: Sub Line
+    expr: policy.sub_line
+    synonyms:
+      - class
+      - class of business
+  - name: Writing Entity
+    expr: policy.writing_entity
+    synonyms:
+      - syndicate
+      - carrier entity
+
+measures:
+  - name: Claim Count
+    expr: COUNT(DISTINCT source.claim_id)
+    comment: "Number of distinct claims with a valuation in the group"
+    synonyms:
+      - reported claim count
+  - name: Incurred to Date
+    expr: SUM(source.incurred_to_date)
+    comment: "Cumulative gross incurred (paid + case reserve), USD. Snapshot: group by Valuation Date or Development Months; never sum across valuation dates"
+    synonyms:
+      - cumulative incurred
+      - reported incurred
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Paid to Date
+    expr: SUM(source.paid_to_date)
+    comment: "Cumulative gross paid, USD. Snapshot: group by Valuation Date or Development Months"
+    synonyms:
+      - cumulative paid
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Case Reserve
+    expr: SUM(source.case_reserve)
+    comment: "Gross case reserve held at the valuation, USD. Snapshot"
+    synonyms:
+      - outstanding reserve
+      - OS reserve
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: IBNR Held
+    expr: SUM(source.ibnr_estimate)
+    comment: "IBNER/IBNR held at the valuation, USD. Snapshot"
+    synonyms:
+      - IBNR
+      - incurred but not reported
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Reinsurance Recoverable to Date
+    expr: SUM(source.ri_recoverable_to_date)
+    comment: "Reinsurance recoverable at the valuation, USD. Snapshot"
+    synonyms:
+      - RI recoverable
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Net Incurred to Date
+    expr: SUM(source.net_incurred_to_date)
+    comment: "Cumulative incurred net of reinsurance, USD. Snapshot"
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Incurred (Latest Valuation)
+    expr: SUM(source.incurred_to_date) FILTER (WHERE source.is_latest_valuation)
+    comment: "Gross incurred at each claim's latest valuation (as-of date), USD; safe to total across any grouping. Equals Incurred Losses in mv_mkgs_insurance_claims"
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Paid (Latest Valuation)
+    expr: SUM(source.paid_to_date) FILTER (WHERE source.is_latest_valuation)
+    comment: "Gross paid at each claim's latest valuation, USD"
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Held Reserves (Latest Valuation)
+    expr: SUM(source.case_reserve + source.ibnr_estimate) FILTER (WHERE source.is_latest_valuation)
+    comment: "Case reserve plus IBNR held at each claim's latest valuation, USD (carried reserves)"
+    synonyms:
+      - carried reserves
+      - held reserves
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Incurred at Prior Valuation
+    expr: SUM(source.prior_incurred_to_date)
+    comment: "Same claims' cumulative incurred at their previous quarterly valuation, USD; excludes each claim's first valuation"
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Incurred on Known Claims
+    expr: SUM(source.incurred_to_date) FILTER (WHERE source.prior_incurred_to_date IS NOT NULL)
+    comment: "Cumulative incurred of claims that also had a previous valuation (numerator of the incurred age-to-age factor), USD"
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Incurred Age-to-Age Factor
+    expr: MEASURE(`Incurred on Known Claims`) / NULLIF(MEASURE(`Incurred at Prior Valuation`), 0)
+    comment: "Incurred link ratio from the previous development age to this one on the same claims (group by Development Months and Accident Year). A ratio, e.g. 1.05 = 5% upward development; not a percentage"
+    synonyms:
+      - link ratio
+      - development factor
+      - LDF
+      - age to age factor
+    format:
+      type: number
+      decimal_places:
+        type: exact
+        places: 3
+  - name: Paid at Prior Valuation
+    expr: SUM(source.prior_paid_to_date)
+    comment: "Same claims' cumulative paid at their previous quarterly valuation, USD"
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Paid on Known Claims
+    expr: SUM(source.paid_to_date) FILTER (WHERE source.prior_paid_to_date IS NOT NULL)
+    comment: "Cumulative paid of claims that also had a previous valuation, USD"
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Paid Age-to-Age Factor
+    expr: MEASURE(`Paid on Known Claims`) / NULLIF(MEASURE(`Paid at Prior Valuation`), 0)
+    comment: "Paid link ratio from the previous development age to this one on the same claims. A ratio, not a percentage"
+    synonyms:
+      - paid link ratio
+      - paid development factor
+    format:
+      type: number
+      decimal_places:
+        type: exact
+        places: 3
+  - name: Incurred Development
+    expr: SUM(source.incurred_to_date - source.prior_incurred_to_date)
+    comment: "Change in cumulative incurred since each claim's previous valuation, known claims only, USD. Positive = adverse development, negative = favorable (reserve release). Summing over valuation dates gives total development over that period"
+    synonyms:
+      - reserve development
+      - prior year development
+      - PYD
+      - adverse development
+      - favorable development
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Paid to Incurred Ratio
+    expr: MEASURE(`Paid to Date`) / NULLIF(MEASURE(`Incurred to Date`), 0)
+    comment: "Cumulative paid / cumulative incurred, fraction 0-1, at the grouped valuation or development age"
+    format:
+      type: percentage
+      decimal_places:
+        type: exact
+        places: 1

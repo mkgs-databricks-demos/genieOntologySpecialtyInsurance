@@ -1,0 +1,367 @@
+# subdomain: underwriting
+# Policy-grain underwriting result. One row of source = one policy (policies grain, 2,510 rows at profiling).
+# Claims are pre-aggregated to one row per policy_id inside the source query and LEFT joined, so premium is
+# never repeated per claim (data_model_summary.md: "Loss ratio needs claims and policies aggregated separately").
+# verified: claims -> policies on policy_id = policy_id, many_to_one, orphan_rate 0.0 (aggregated to policy grain before the join, so the join is one_to_one)
+# Loss ratios here are on an underwriting-year (policy cohort) basis; accident-year triangles live in mv_mkgs_insurance_claim_development.
+version: 1.1
+comment: >-
+  Policy-grain premium, expense, outwards quota share and underwriting result metrics for the carrier's own Marine, Aviation
+  and Construction book. One row per policy; amounts in USD. Policy incurred losses come from the claims table summed per
+  policy, so gross and net loss ratio, expense ratio and combined ratio are on an earned basis by policy cohort
+  (underwriting year, line, class, writing entity, broker). Policy ID is the shared key to the claims, claim development,
+  renewals, exposure and submissions views.
+
+source: >-
+  SELECT p.policy_id, p.inception_date, p.expiry_date, p.cancellation_date, p.underwriting_year, p.policy_status,
+  p.renewal_flag, p.line_of_business, p.sub_line, p.writing_entity, p.broker_name, p.underwriter_name, p.cedant_name,
+  p.country_code, p.currency, p.gwp, p.nwp, p.ceded_premium, p.earned_premium, p.retention_ratio,
+  p.brokerage_commission, p.other_uw_expenses,
+  COALESCE(c.claim_count, 0) AS claim_count, COALESCE(c.incurred_amount, 0) AS incurred_amount,
+  COALESCE(c.paid_amount, 0) AS paid_amount, COALESCE(c.net_incurred, 0) AS net_incurred,
+  COALESCE(c.ri_recoverable, 0) AS ri_recoverable
+  FROM ${source_catalog}.${source_schema}.policies AS p
+  LEFT JOIN (
+  SELECT policy_id, COUNT(1) AS claim_count, SUM(incurred_amount) AS incurred_amount, SUM(paid_amount) AS paid_amount,
+  SUM(net_incurred) AS net_incurred, SUM(ri_recoverable) AS ri_recoverable
+  FROM ${source_catalog}.${source_schema}.claims GROUP BY policy_id
+  ) AS c ON p.policy_id = c.policy_id
+
+dimensions:
+  - name: Policy ID
+    expr: source.policy_id
+    comment: "Unique policy identifier; shared key to the claims, claim development, renewals, exposure and submissions views"
+    synonyms:
+      - policy number
+      - policy reference
+  - name: Underwriting Year
+    expr: source.underwriting_year
+    comment: "Year of account = year of inception. 2022 is a thin partial year (few policies)"
+    synonyms:
+      - year of account
+      - YOA
+      - policy year
+      - UW year
+  - name: Inception Date
+    expr: source.inception_date
+    format:
+      type: date
+      date_format: year_month_day
+  - name: Inception Month
+    expr: DATE_TRUNC('MONTH', source.inception_date)
+    format:
+      type: date
+      date_format: locale_short_month
+  - name: Inception Quarter
+    expr: DATE_TRUNC('QUARTER', source.inception_date)
+  - name: Expiry Date
+    expr: source.expiry_date
+    comment: "Inception date plus 365 days"
+    format:
+      type: date
+      date_format: year_month_day
+  - name: Cancellation Date
+    expr: source.cancellation_date
+    comment: "Set only for Cancelled policies"
+  - name: Policy Status
+    expr: source.policy_status
+    comment: "Status at the as-of date: Active (before expiry), Expired or Cancelled"
+    synonyms:
+      - policy state
+  - name: Is Renewal Policy
+    expr: source.renewal_flag
+    comment: "True when the policy renewed a prior policy (new vs renewal business). Does not reconcile one-for-one with Bound renewals in the renewals view"
+    synonyms:
+      - renewal flag
+      - new or renewal
+  - name: Line of Business
+    expr: source.line_of_business
+    comment: "Marine, Aviation or Construction"
+    synonyms:
+      - line
+      - LOB
+  - name: Sub Line
+    expr: source.sub_line
+    comment: "Class of business within the line"
+    synonyms:
+      - class
+      - class of business
+  - name: Writing Entity
+    expr: source.writing_entity
+    comment: "Group writing entity (syndicate or insurance company) that wrote the policy"
+    synonyms:
+      - syndicate
+      - carrier entity
+      - underwriting entity
+      - insurance company
+  - name: Broker
+    expr: source.broker_name
+    comment: "Placing broker"
+    synonyms:
+      - placing broker
+      - intermediary
+      - producing broker
+  - name: Underwriter
+    expr: source.underwriter_name
+    synonyms:
+      - underwriter name
+  - name: Insured Name
+    expr: source.cedant_name
+    comment: "Insured (client) named on the policy"
+    synonyms:
+      - insured
+      - client
+      - cedant
+  - name: Country of Risk
+    expr: source.country_code
+    comment: "ISO 3166-1 alpha-2 country of risk"
+    synonyms:
+      - country
+  - name: Original Currency
+    expr: source.currency
+    comment: "ISO 4217 original currency of the policy; all amounts in this view are already in USD"
+    synonyms:
+      - currency
+  - name: Has Claims
+    expr: source.claim_count > 0
+    comment: "True when at least one claim is recorded against the policy"
+
+measures:
+  - name: Policy Count
+    expr: COUNT(1)
+    comment: "Number of policies"
+    synonyms:
+      - number of policies
+  - name: Gross Written Premium
+    expr: SUM(source.gwp)
+    comment: "Gross written premium in USD, before outwards reinsurance"
+    synonyms:
+      - GWP
+      - gross premium written
+      - written premium
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Ceded Premium
+    expr: SUM(source.ceded_premium)
+    comment: "Premium ceded to the outwards quota share treaty, USD"
+    synonyms:
+      - reinsurance premium
+      - outwards premium
+      - premium ceded
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Net Written Premium
+    expr: SUM(source.nwp)
+    comment: "Gross written premium less ceded premium, USD (as stored; differs from GWP - ceded by at most 0.01 on a few rows)"
+    synonyms:
+      - NWP
+      - net premium written
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Earned Premium
+    expr: SUM(source.earned_premium)
+    comment: "Gross earned premium to the as-of date, USD (the expired part of each policy period)"
+    synonyms:
+      - gross earned premium
+      - GEP
+      - premium earned
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Net Earned Premium
+    expr: SUM(source.earned_premium * source.retention_ratio)
+    comment: "Earned premium net of the quota share, USD. Proxy: ceded earned premium assumed pro rata to gross earned (no ceded earned column)"
+    synonyms:
+      - NEP
+      - earned premium net of reinsurance
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Brokerage Commission
+    expr: SUM(source.brokerage_commission)
+    comment: "Brokerage / acquisition cost paid to brokers, USD"
+    synonyms:
+      - brokerage
+      - commission
+      - acquisition cost
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Other Underwriting Expenses
+    expr: SUM(source.other_uw_expenses)
+    comment: "Other underwriting expenses (excluding brokerage), USD"
+    synonyms:
+      - other UW expenses
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Underwriting Expenses
+    expr: SUM(source.brokerage_commission + source.other_uw_expenses)
+    comment: "Brokerage commission plus other underwriting expenses, USD"
+    synonyms:
+      - total expenses
+      - UW expenses
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Policy Claim Count
+    expr: SUM(source.claim_count)
+    comment: "Number of claims recorded against these policies (all statuses). Same total as Claim Count in mv_mkgs_insurance_claims"
+  - name: Incurred Losses
+    expr: SUM(source.incurred_amount)
+    comment: "Gross incurred losses (paid + case reserve) of all claims on these policies, USD, at the latest valuation. Policies without claims contribute 0"
+    synonyms:
+      - incurred
+      - gross incurred
+      - incurred losses
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Paid Losses
+    expr: SUM(source.paid_amount)
+    comment: "Gross paid losses to date of all claims on these policies, USD"
+    synonyms:
+      - paid claims
+      - gross paid
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Net Incurred Losses
+    expr: SUM(source.net_incurred)
+    comment: "Incurred losses net of reinsurance recoveries (incurred - RI recoverable), USD"
+    synonyms:
+      - net incurred
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Reinsurance Recoverable
+    expr: SUM(source.ri_recoverable)
+    comment: "Reinsurance recoverable on incurred losses of these policies, USD"
+    synonyms:
+      - RI recoverable
+      - reinsurance recoveries
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Gross Loss Ratio
+    expr: MEASURE(`Incurred Losses`) / NULLIF(MEASURE(`Earned Premium`), 0)
+    comment: "Incurred losses / earned premium, fraction 0-1 (0.65 = 65%), policy-cohort (underwriting year) earned basis. Ratio of sums, never an average of row ratios"
+    synonyms:
+      - loss ratio
+      - incurred loss ratio
+      - claims ratio
+    format:
+      type: percentage
+      decimal_places:
+        type: exact
+        places: 1
+  - name: Net Loss Ratio
+    expr: MEASURE(`Net Incurred Losses`) / NULLIF(MEASURE(`Net Earned Premium`), 0)
+    comment: "Net incurred losses / net earned premium, fraction 0-1. Inherits the pro-rata net earned premium proxy"
+    synonyms:
+      - net incurred loss ratio
+      - net claims ratio
+    format:
+      type: percentage
+      decimal_places:
+        type: exact
+        places: 1
+  - name: Expense Ratio
+    expr: MEASURE(`Underwriting Expenses`) / NULLIF(MEASURE(`Earned Premium`), 0)
+    comment: "(Brokerage + other underwriting expenses) / earned premium, fraction 0-1. Trade (earned) basis; the statutory basis would divide by NWP"
+    synonyms:
+      - underwriting expense ratio
+      - UW expense ratio
+    format:
+      type: percentage
+      decimal_places:
+        type: exact
+        places: 1
+  - name: Acquisition Cost Ratio
+    expr: MEASURE(`Brokerage Commission`) / NULLIF(MEASURE(`Earned Premium`), 0)
+    comment: "Brokerage commission / earned premium, fraction 0-1"
+    synonyms:
+      - brokerage ratio
+      - commission ratio
+    format:
+      type: percentage
+      decimal_places:
+        type: exact
+        places: 1
+  - name: Combined Ratio
+    expr: (MEASURE(`Incurred Losses`) + MEASURE(`Underwriting Expenses`)) / NULLIF(MEASURE(`Earned Premium`), 0)
+    comment: "Gross loss ratio + expense ratio on an earned basis, fraction 0-1 (above 1.0 = underwriting loss)"
+    synonyms:
+      - COR
+      - underwriting combined ratio
+      - trade combined ratio
+    format:
+      type: percentage
+      decimal_places:
+        type: exact
+        places: 1
+  - name: Ceded Premium Ratio
+    expr: MEASURE(`Ceded Premium`) / NULLIF(MEASURE(`Gross Written Premium`), 0)
+    comment: "Ceded premium / gross written premium, fraction 0-1"
+    synonyms:
+      - cession rate
+      - ceded ratio
+      - reinsurance cession ratio
+    format:
+      type: percentage
+      decimal_places:
+        type: exact
+        places: 1
+  - name: Retention Ratio
+    expr: MEASURE(`Net Written Premium`) / NULLIF(MEASURE(`Gross Written Premium`), 0)
+    comment: "Net written premium / gross written premium, fraction 0-1, premium-weighted (never average the row-level retention_ratio). Not renewal retention (see mv_mkgs_insurance_renewals)"
+    synonyms:
+      - net retention ratio
+      - net retention
+      - retained share
+    format:
+      type: percentage
+      decimal_places:
+        type: exact
+        places: 1
+  - name: Average Gross Written Premium
+    expr: MEASURE(`Gross Written Premium`) / NULLIF(MEASURE(`Policy Count`), 0)
+    comment: "Gross written premium per policy, USD"
+    synonyms:
+      - average premium
+    format:
+      type: currency
+      currency_code: USD
+
+materialization:
+  mode: relaxed
+  schedule: every 6 hours
+  materialized_views:
+    - name: premium_by_line_class_entity_year
+      type: aggregated
+      dimensions:
+        - Line of Business
+        - Sub Line
+        - Writing Entity
+        - Underwriting Year
+        - Policy Status
+      measures:
+        - "*"
+      refresh_policy: auto
+      cluster_by:
+        auto: true

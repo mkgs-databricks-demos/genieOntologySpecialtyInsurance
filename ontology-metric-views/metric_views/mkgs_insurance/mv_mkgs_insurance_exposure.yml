@@ -1,0 +1,138 @@
+# subdomain: underwriting
+# Insured exposure. One row of source = one insured asset on a policy (3,504 rows at profiling).
+# About 20% of policies have no exposure rows, so policy counts here are lower than in mv_mkgs_insurance_premium.
+version: 1.1
+comment: >-
+  Insured exposure metrics: total sum insured, deductibles and risk scores of the insured assets (vessels, aircraft,
+  satellites, infrastructure and construction projects) by asset type, territory and classification society, with
+  policy attributes (line, class, writing entity, broker) from the asset's policy. Amounts in USD. Premium is not in this
+  view (it would repeat per asset); use mv_mkgs_insurance_premium for premium.
+
+source: ${source_catalog}.${source_schema}.exposures
+
+joins:
+  # verified: exposures -> policies on policy_id = policy_id, many_to_one, orphan_rate 0.0
+  - name: policy
+    source: ${source_catalog}.${source_schema}.policies
+    on: source.policy_id = policy.policy_id
+    cardinality: many_to_one
+    rely:
+      at_most_one_match: true
+
+dimensions:
+  - name: Exposure ID
+    expr: source.exposure_id
+  - name: Policy ID
+    expr: source.policy_id
+    comment: "Policy covering the asset; shared key to the premium, claims, claim development, renewals and submissions views"
+  - name: Asset Name
+    expr: source.asset_name
+    comment: "Insured asset name (sensitive label)"
+  - name: Asset Type
+    expr: source.asset_type
+    comment: "Type of insured asset, e.g. Container Ship, Commercial Aircraft, Satellite, Bridge, Data Center"
+    synonyms:
+      - asset class
+      - risk type
+  - name: Territory
+    expr: source.territory
+    comment: "Operating territory of the asset"
+    synonyms:
+      - region
+      - operating area
+  - name: Classification Society
+    expr: source.classification
+    comment: "Classification society of the asset (e.g. DNV, Lloyds Register, ABS)"
+    synonyms:
+      - class society
+  - name: Line of Business
+    expr: policy.line_of_business
+    comment: "Marine, Aviation or Construction (from the asset's policy)"
+    synonyms:
+      - line
+      - LOB
+  - name: Sub Line
+    expr: policy.sub_line
+    synonyms:
+      - class
+      - class of business
+  - name: Writing Entity
+    expr: policy.writing_entity
+    synonyms:
+      - syndicate
+      - carrier entity
+  - name: Broker
+    expr: policy.broker_name
+    synonyms:
+      - placing broker
+  - name: Underwriter
+    expr: policy.underwriter_name
+  - name: Underwriting Year
+    expr: policy.underwriting_year
+    synonyms:
+      - year of account
+      - YOA
+  - name: Policy Status
+    expr: policy.policy_status
+    comment: "Active, Expired or Cancelled at the as-of date"
+  - name: Country of Risk
+    expr: policy.country_code
+
+measures:
+  - name: Exposure Count
+    expr: COUNT(1)
+    comment: "Number of insured assets (exposure rows)"
+    synonyms:
+      - number of assets
+      - insured assets
+  - name: Insured Policy Count
+    expr: COUNT(DISTINCT source.policy_id)
+    comment: "Distinct policies with at least one exposure row"
+  - name: Total Sum Insured
+    expr: SUM(source.sum_insured)
+    comment: "Total sum insured of the assets, USD"
+    synonyms:
+      - TSI
+      - sum insured
+      - insured value
+      - limit exposed
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Average Sum Insured
+    expr: MEASURE(`Total Sum Insured`) / NULLIF(MEASURE(`Exposure Count`), 0)
+    comment: "Sum insured per insured asset, USD"
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Total Deductible
+    expr: SUM(source.deductible)
+    comment: "Sum of asset deductibles, USD"
+    format:
+      type: currency
+      currency_code: USD
+      abbreviation: compact
+  - name: Average Deductible
+    expr: AVG(source.deductible)
+    comment: "Average deductible per asset, USD"
+    format:
+      type: currency
+      currency_code: USD
+  - name: Average Risk Score
+    expr: AVG(source.risk_score)
+    comment: "Average asset risk score on a 1.0 (low) to 10.0 (high) scale"
+    format:
+      type: number
+      decimal_places:
+        type: exact
+        places: 2
+  - name: Sum Insured Weighted Risk Score
+    expr: SUM(source.risk_score * source.sum_insured) / NULLIF(SUM(source.sum_insured), 0)
+    comment: "Risk score weighted by sum insured, 1.0 (low) to 10.0 (high)"
+    format:
+      type: number
+      decimal_places:
+        type: exact
+        places: 2
