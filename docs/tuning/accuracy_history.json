@@ -1,0 +1,19 @@
+[
+  {
+    "iteration": 0,
+    "label": "baseline",
+    "eval_run_id": "01f1f63dce9e16b9897dd7d79a4b91c4",
+    "started_at": "2026-12-12T15:07:54+00:00",
+    "tuning": {
+      "n": 115,
+      "correct": 92,
+      "accuracy": 0.8
+    },
+    "holdout": {
+      "n": 32,
+      "correct": 26,
+      "accuracy": 0.8125
+    },
+    "changes": []
+  }
+]

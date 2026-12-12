@@ -1,4 +1,2417 @@
 {
+  "benchmarks": {
+    "questions": [
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Exposure ID`, `Asset Name`, MEASURE(`Total Sum Insured`) AS sum_insured,\n",
+              "  MEASURE(`Average Risk Score`) AS risk_score\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure\n",
+              "WHERE `Exposure ID` = 'EXP-002662'\n",
+              "GROUP BY ALL"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "044388c7ac045e19824589164067bda4",
+        "question": [
+          "What asset is exposure EXP-002662, and what are its sum insured and risk score?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Line of Business`, MEASURE(`Open Claim Count`) AS open_claims,\n",
+              "  MEASURE(`Reopened Claim Count`) AS reopened_claims, MEASURE(`Closed Claim Count`) AS closed_claims\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims\n",
+              "GROUP BY ALL ORDER BY `Line of Business`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "04985d6e137d5c7d88d2d1989252e887",
+        "question": [
+          "Give me open, reopened and closed claim counts for each line of business"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Insured Name`, MEASURE(`Incurred Losses`) AS incurred\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims\n",
+              "WHERE `Loss Type` = 'Piracy'\n",
+              "GROUP BY ALL ORDER BY incurred DESC LIMIT 5"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "051f531340205f248b056d5c97a39910",
+        "question": [
+          "Which 5 insureds have the largest gross incurred on piracy claims?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Line of Business` AS lob, MEASURE(`Prior Three Year Loss Ratio`) AS prior_3y_lr FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals GROUP BY ALL),\n",
+              "b AS (SELECT `Line of Business` AS lob, MEASURE(`Gross Loss Ratio`) AS gross_loss_ratio FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL)\n",
+              "SELECT lob, prior_3y_lr, gross_loss_ratio FROM a FULL OUTER JOIN b USING (lob) ORDER BY lob"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "05812256db285cd598b1c5e31c0922c9",
+        "question": [
+          "Does the three-year loss history quoted at renewal line up with the gross loss ratio we actually see by line?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Policy ID` AS policy_id, MEASURE(`Incurred Losses`) AS incurred FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY ALL),\n",
+              "b AS (SELECT `Policy ID` AS policy_id, MEASURE(`Gross Written Premium`) AS gwp FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL),\n",
+              "c AS (SELECT `Policy ID` AS policy_id, MEASURE(`Total Sum Insured`) AS tsi FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure GROUP BY ALL)\n",
+              "SELECT policy_id, incurred, gwp, tsi FROM a LEFT JOIN b USING (policy_id) LEFT JOIN c USING (policy_id) ORDER BY incurred DESC LIMIT 10"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "06796d1b328d5f8e999a01a30b533cb3",
+        "question": [
+          "List the ten policies with the highest incurred losses together with their gross written premium and total sum insured."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Underwriting Year` AS uw_year, MEASURE(`Paid Age-to-Age Factor`) AS paid_ata, MEASURE(`Paid on Known Claims`) AS paid_known, MEASURE(`Paid at Prior Valuation`) AS paid_prior FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development GROUP BY ALL),\n",
+              "b AS (SELECT `Underwriting Year` AS uw_year, MEASURE(`Paid to Incurred Ratio`) AS paid_to_incurred FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY ALL)\n",
+              "SELECT uw_year, paid_ata, paid_known, paid_prior, paid_to_incurred FROM a FULL OUTER JOIN b USING (uw_year) ORDER BY uw_year"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "0738deb9520b51f09abda150f4d89a86",
+        "question": [
+          "By underwriting year, compare the paid age-to-age factor from development with today's paid-to-incurred ratio on claims."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Claim Count`) AS claims, MEASURE(`Incurred to Date`) AS incurred_to_date\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development\n",
+              "WHERE `Is Latest Valuation` = true"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "08da2c53da4754919efc527c5102126d",
+        "question": [
+          "Looking only at each claim's most recent valuation row, how many claims are there and what is their cumulative incurred?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Underwriter`, MEASURE(`Brokerage Commission`) AS brokerage_commission,\n",
+              "  MEASURE(`Other Underwriting Expenses`) AS other_uw_expenses, MEASURE(`Underwriting Expenses`) AS underwriting_expenses\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium\n",
+              "GROUP BY ALL ORDER BY underwriting_expenses DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "09a19fbec9885ca79e8ada361d195b8f",
+        "question": [
+          "For each underwriter, split expenses into brokerage, other underwriting costs and the total"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Line of Business` AS lob, MEASURE(`Pending Renewal Count`) AS pending_renewals FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals GROUP BY ALL),\n",
+              "b AS (SELECT `Line of Business` AS lob, MEASURE(`Policy Count`) AS active_policies FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium WHERE `Policy Status` = 'Active' GROUP BY ALL)\n",
+              "SELECT lob, pending_renewals, active_policies FROM a FULL OUTER JOIN b USING (lob) ORDER BY lob"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "0f7aa86fe6765d88b6848c0af622842b",
+        "question": [
+          "How many renewals are still pending in each line compared with the number of policies that are currently active?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Renewal Month`, MEASURE(`Renewal Retention Rate`) AS renewal_retention_rate\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals\n",
+              "WHERE `Renewal Year` = 2025\n",
+              "GROUP BY ALL ORDER BY `Renewal Month`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "0fda5653bbaf5dfbb84cf50da39a20f7",
+        "question": [
+          "Show the monthly renewal retention trend through 2025"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Submission ID`, `Received Date`, `Broker`, `Insured Name`, MEASURE(`Submission Count`) AS submission_count\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_submissions\n",
+              "WHERE `Submission Status` = 'Received'\n",
+              "GROUP BY ALL ORDER BY `Received Date`, `Submission ID` LIMIT 10"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "108759d417d9586eab73b1fa4cfd5d4e",
+        "question": [
+          "Which ten submissions have been waiting longest without being actioned, and who sent them?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Valuation Date`, MEASURE(`Incurred to Date`) AS incurred_to_date\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development\n",
+              "WHERE `Accident Year` = 2024\n",
+              "GROUP BY ALL ORDER BY `Valuation Date`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "133a2c20238a562c9aef01994d4003a5",
+        "question": [
+          "How has cumulative gross incurred on the 2024 accident year developed quarter by quarter?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Writing Entity` AS writing_entity, MEASURE(`Case Reserves`) AS case_reserves, MEASURE(`Outstanding Claim Count`) AS outstanding_claims FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY ALL),\n",
+              "b AS (SELECT `Writing Entity` AS writing_entity, MEASURE(`Net Earned Premium`) AS nep FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL)\n",
+              "SELECT writing_entity, outstanding_claims, case_reserves, nep, case_reserves / NULLIF(nep, 0) AS reserves_to_nep FROM a FULL OUTER JOIN b USING (writing_entity) ORDER BY writing_entity"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "13e9af687ff5567f98f471506aaa3f52",
+        "question": [
+          "By writing entity, what share of net earned premium do our current case reserves represent, alongside the outstanding claim count?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Underwriting Year`, MEASURE(`Gross Written Premium`) AS gwp\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium\n",
+              "GROUP BY ALL ORDER BY `Underwriting Year`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "18d8a0aedfd552a5a01632c33b47e965",
+        "question": [
+          "How has written premium developed from one year of account to the next?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Line of Business` AS lob, MEASURE(`IBNR`) AS ibnr FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY ALL),\n",
+              "b AS (SELECT `Line of Business` AS lob, MEASURE(`Earned Premium`) AS earned_premium FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL)\n",
+              "SELECT lob, ibnr, earned_premium, ibnr / NULLIF(earned_premium, 0) AS ibnr_to_earned FROM a FULL OUTER JOIN b USING (lob) ORDER BY lob"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "19c03cef03a75c6f80018e7a092525f7",
+        "question": [
+          "How large is the IBNR we hold relative to earned premium in each line?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Accident Year`, `Development Months`, MEASURE(`Paid Age-to-Age Factor`) AS paid_ata\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development\n",
+              "GROUP BY ALL ORDER BY `Accident Year`, `Development Months`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "1b359cee843a5f17a37e9c00fd045b90",
+        "question": [
+          "Show the paid link ratios for each accident year at each development age"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Classification Society`, MEASURE(`Average Risk Score`) AS avg_risk_score\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure\n",
+              "GROUP BY ALL ORDER BY avg_risk_score DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "1d128a4ce9b05c518c23f7823a616842",
+        "question": [
+          "How does the average asset risk score compare across classification societies?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Broker` AS broker, MEASURE(`Lost Premium`) AS lost_premium FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals GROUP BY ALL),\n",
+              "b AS (SELECT `Broker` AS broker, MEASURE(`Gross Written Premium`) AS gwp FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL)\n",
+              "SELECT broker, lost_premium, gwp, lost_premium / NULLIF(gwp, 0) AS lost_share FROM a FULL OUTER JOIN b USING (broker) ORDER BY lost_share DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "1dcccbc9aebc5dc89d027fa4657da923",
+        "question": [
+          "How much premium did we lose at renewal through each broker, as a share of that broker's gross written premium?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Submission Type`, MEASURE(`Quote Ratio`) AS quote_ratio, MEASURE(`Submission to Bind Ratio`) AS submission_to_bind_ratio\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_submissions\n",
+              "GROUP BY ALL ORDER BY `Submission Type`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "1ef31b70b7bb5d35a618054b1746b4dc",
+        "question": [
+          "Do we quote and bind new business at a different rate than renewal submissions?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Broker` AS broker, MEASURE(`Not Taken Up Count`) AS ntu FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_submissions GROUP BY ALL),\n",
+              "b AS (SELECT `Broker` AS broker, MEASURE(`Lost to Competitor Count`) AS lost_to_competitor FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals GROUP BY ALL)\n",
+              "SELECT broker, ntu, lost_to_competitor FROM a FULL OUTER JOIN b USING (broker) ORDER BY broker"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "1ffce204c7225eeb933a02ff59138bd2",
+        "question": [
+          "By broker, compare submissions not taken up with renewals lost to a competitor."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Total Sum Insured`) AS total_sum_insured\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "2148c4d736f25015b93deb7d3dc6c40d",
+        "question": [
+          "What is the total insured value across all the assets we cover?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Renewal Count`) AS renewal_count\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals\n",
+              "WHERE `Renewal Year` = 2025"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "22340251c7d15a848cc8be1c314f6f8c",
+        "question": [
+          "How many policies came up for renewal in 2025?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Loss Month`, MEASURE(`Incurred Losses`) AS incurred\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims\n",
+              "WHERE `Line of Business` = 'Marine' AND `Loss Date` >= DATE'2025-01-01' AND `Loss Date` < DATE'2026-01-01'\n",
+              "GROUP BY ALL ORDER BY `Loss Month`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "22927cbedd2d50e7b27d988ad9673eb7",
+        "question": [
+          "Monthly trend of gross incurred by month of loss for Marine losses that happened in 2025"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Exposure Count`) AS assets, MEASURE(`Total Sum Insured`) AS total_sum_insured\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure\n",
+              "WHERE `Policy ID` = 'POL-000123'"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "25f74e4f243a539d9a143758e8c3a19a",
+        "question": [
+          "How many assets and how much sum insured are on policy POL-000123?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Expiring Underwriting Year` AS uw_year, MEASURE(`Renewal Retention Rate`) AS renewal_retention_rate FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals GROUP BY ALL),\n",
+              "b AS (SELECT `Underwriting Year` AS uw_year, MEASURE(`Gross Loss Ratio`) AS gross_loss_ratio FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL)\n",
+              "SELECT uw_year, renewal_retention_rate, gross_loss_ratio FROM a FULL OUTER JOIN b USING (uw_year) ORDER BY uw_year"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "272d1ac5a76d55cf812029a1fba38525",
+        "question": [
+          "For each expiring year of account, compare renewal retention with the gross loss ratio of that underwriting year."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Notification Month`, MEASURE(`Claim Count`) AS claims\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims\n",
+              "WHERE `Notification Date` >= DATE'2026-01-01' AND `Notification Date` < DATE'2027-01-01'\n",
+              "GROUP BY ALL ORDER BY `Notification Month`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "2d323edda14b5388b1ed4566b74b22aa",
+        "question": [
+          "How many claims were notified to us each month in 2026?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Claim ID`, `Claim Status`, MEASURE(`Paid Losses`) AS paid\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims\n",
+              "WHERE `Claim ID` = 'CLM-002734'\n",
+              "GROUP BY ALL"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "2dfe613439ff553c8547d05edc0b0faf",
+        "question": [
+          "What is the current status of claim CLM-002734 and how much has been paid on it?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Territory`, MEASURE(`Average Sum Insured`) AS avg_sum_insured\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure\n",
+              "GROUP BY ALL ORDER BY avg_sum_insured DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "2f50aff15d385e25b287fd8930ba93be",
+        "question": [
+          "Average sum insured per asset by territory, largest first"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Asset Type`, MEASURE(`Exposure Count`) AS assets, MEASURE(`Total Sum Insured`) AS total_sum_insured\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure\n",
+              "GROUP BY ALL ORDER BY total_sum_insured DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "305265d084c95f3ab8f675436f696b7b",
+        "question": [
+          "Number of insured assets and their total sum insured by asset type"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Line of Business`, MEASURE(`Quoted Premium`) AS quoted_premium, MEASURE(`Bound Gross Written Premium`) AS bound_gwp\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_submissions\n",
+              "GROUP BY ALL ORDER BY `Line of Business`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "32ba8fab2fe95ee79abeeadeaaa59858",
+        "question": [
+          "By line, how much premium did we quote versus how much we actually bound from submissions?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Loss Type` AS loss_type, MEASURE(`Incurred to Date`) AS incurred_latest FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development WHERE `Is Latest Valuation` AND `Line of Business` = 'Marine' GROUP BY ALL),\n",
+              "b AS (SELECT MEASURE(`Total Sum Insured`) AS marine_tsi FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure WHERE `Line of Business` = 'Marine')\n",
+              "SELECT loss_type, incurred_latest, marine_tsi, incurred_latest / NULLIF(marine_tsi, 0) AS incurred_to_tsi FROM a CROSS JOIN b ORDER BY incurred_latest DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "378750a8947554aa958a0dcc71d7e5d0",
+        "question": [
+          "Which loss types drive incurred on Marine at the latest valuation, and how does each compare with the total sum insured on Marine?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Line of Business` AS lob, MEASURE(`Hit Ratio`) AS hit_ratio FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_submissions GROUP BY ALL),\n",
+              "b AS (SELECT `Line of Business` AS lob, MEASURE(`Gross Loss Ratio`) AS gross_loss_ratio FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL)\n",
+              "SELECT lob, hit_ratio, gross_loss_ratio FROM a FULL OUTER JOIN b USING (lob) ORDER BY lob"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "3804260eca7559458edf334dbd819aa6",
+        "question": [
+          "For each line of business, how does our hit ratio on submissions compare with the gross loss ratio of the policies we wrote?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Valuation Date`, MEASURE(`Paid on Known Claims`) AS paid_known,\n",
+              "  MEASURE(`Paid at Prior Valuation`) AS paid_prior\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development\n",
+              "WHERE `Policy ID` = 'POL-000085'\n",
+              "GROUP BY ALL ORDER BY `Valuation Date`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "3a8f364801215916bbc606166220ad42",
+        "question": [
+          "For policy POL-000085, show paid on known claims against their paid at the previous valuation for each valuation date"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Competing Carrier`, MEASURE(`Lost to Competitor Count`) AS lost_count, MEASURE(`Lost Premium`) AS lost_premium\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals\n",
+              "WHERE `Competing Carrier` IS NOT NULL\n",
+              "GROUP BY ALL ORDER BY lost_premium DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "3bf5d60a951d5862a1ab1a96655ae2af",
+        "question": [
+          "Which competing markets have taken the most expiring premium from us?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Retention Ratio`) AS retention_ratio\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium\n",
+              "WHERE `Line of Business` = 'Aviation'"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "3dc0f0553f0256d2b45e79552b6b01bb",
+        "question": [
+          "How much of the Aviation premium do we keep net after the quota share?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Underwriting Year`, MEASURE(`Case Reserve`) AS case_reserve, MEASURE(`IBNR Held`) AS ibnr_held,\n",
+              "  MEASURE(`Paid to Date`) AS paid_to_date\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development\n",
+              "WHERE `Valuation Date` = DATE'2026-09-30'\n",
+              "GROUP BY ALL ORDER BY `Underwriting Year`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "3f143b6f1c0152e2b75725834de83ff4",
+        "question": [
+          "Break down case reserves, IBNR and cumulative paid by underwriting year at the September 30, 2026 valuation"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Writing Entity`, MEASURE(`Claim Count`) AS claims\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development\n",
+              "WHERE `Loss Type` = 'Weather Damage' AND `Severity Band` = 'Catastrophic'\n",
+              "GROUP BY ALL ORDER BY `Writing Entity`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "42012bf5aec55e07bf1ca8a920ca1245",
+        "question": [
+          "In the development data, how many catastrophic weather damage claims does each writing entity have?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT CASE WHEN `Is Renewal Policy` THEN 'Renewal' ELSE 'New' END AS business_type, MEASURE(`Gross Written Premium`) AS gwp FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL),\n",
+              "b AS (SELECT `Submission Type` AS business_type, MEASURE(`Bound Gross Written Premium`) AS bound_gwp_submissions FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_submissions GROUP BY ALL)\n",
+              "SELECT business_type, gwp, bound_gwp_submissions FROM a FULL OUTER JOIN b USING (business_type) ORDER BY business_type"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "4228035b08895f33ad8eda38b43932ae",
+        "question": [
+          "Split written premium into new and renewal business, and compare it with bound premium on new versus renewal submissions."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Line of Business` AS lob, MEASURE(`Claim Count`) AS claim_count FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY ALL),\n",
+              "b AS (SELECT `Line of Business` AS lob, MEASURE(`Policy Count`) AS policy_count FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL)\n",
+              "SELECT lob, claim_count, policy_count, claim_count / NULLIF(policy_count, 0) AS claims_per_policy FROM a FULL OUTER JOIN b USING (lob) ORDER BY lob"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "431f7ea1c5b15594aaf1c43c1c84985d",
+        "question": [
+          "What is the claim frequency per policy by line of business, i.e. claims recorded divided by policies written?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Sub Line` AS sub_line, MEASURE(`Gross Written Premium`) AS gwp FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL),\n",
+              "b AS (SELECT `Sub Line` AS sub_line, MEASURE(`Claim Count`) AS claims FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY ALL)\n",
+              "SELECT sub_line, gwp, COALESCE(claims, 0) AS claims FROM a LEFT JOIN b USING (sub_line) ORDER BY claims, sub_line"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "466ef82b30355505bc5661b38294a36c",
+        "question": [
+          "Are there any classes of business with written premium but no claims at all? Show premium and claim count for every class."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Line of Business` AS lob, MEASURE(`Net Incurred Losses`) AS net_incurred FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY ALL),\n",
+              "b AS (SELECT `Line of Business` AS lob, MEASURE(`Net Earned Premium`) AS nep, MEASURE(`Net Loss Ratio`) AS net_loss_ratio FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL)\n",
+              "SELECT lob, net_incurred, nep, net_incurred / NULLIF(nep, 0) AS recomputed_net_lr, net_loss_ratio FROM a FULL OUTER JOIN b USING (lob) ORDER BY lob"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "469c2dfb3d8f512eb5c18c4a95d6ad8f",
+        "question": [
+          "Recompute the net loss ratio by line from net incurred on claims over net earned premium, and set it beside the reported net loss ratio."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Line of Business`, MEASURE(`Incurred Development`) AS incurred_development\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development\n",
+              "WHERE `Valuation Year` = 2026\n",
+              "GROUP BY ALL ORDER BY `Line of Business`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "46ff67eaa4db5c3d954933a2f1b745ab",
+        "question": [
+          "How much prior year development (PYD) did we see on known claims during calendar 2026, split by line?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Writing Entity`, MEASURE(`Gross Loss Ratio`) AS gross_loss_ratio, MEASURE(`Net Loss Ratio`) AS net_loss_ratio\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium\n",
+              "GROUP BY ALL ORDER BY `Writing Entity`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "4a51a9cd8ea2529885582e38a5894fcb",
+        "question": [
+          "Compare gross and net loss ratios across our writing entities"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Policy Count`) AS policy_count, MEASURE(`Gross Written Premium`) AS gwp\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium\n",
+              "WHERE `Expiry Date` BETWEEN DATE'2027-01-01' AND DATE'2027-01-31'"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "4c57c22a01565409bb087e4d4d131eca",
+        "question": [
+          "How many policies expire in January 2027 and how much premium is coming up?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Line of Business`, MEASURE(`Average Notification Lag Days`) AS avg_lag_days\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims\n",
+              "GROUP BY ALL ORDER BY `Line of Business`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "4d506484e20c53f38b4643f08d6a8e73",
+        "question": [
+          "What is the average reporting lag in days for each line?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Underwriting Year` AS uw_year, MEASURE(`Paid (Latest Valuation)`) AS paid_latest FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development GROUP BY ALL),\n",
+              "b AS (SELECT `Underwriting Year` AS uw_year, MEASURE(`Paid Losses`) AS paid_policies FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL)\n",
+              "SELECT uw_year, paid_latest, paid_policies, paid_latest - paid_policies AS difference FROM a FULL OUTER JOIN b USING (uw_year) ORDER BY uw_year"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "4e7af3817b2a5e5f8dd0ebba4da8c430",
+        "question": [
+          "Reconcile paid losses at the latest development valuation with paid losses on policies, by underwriting year."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Writing Entity`, MEASURE(`Sum Insured Weighted Risk Score`) AS weighted_risk_score\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure\n",
+              "WHERE `Policy Status` = 'Active'\n",
+              "GROUP BY ALL ORDER BY `Writing Entity`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "516443b9f084522eaff4b923a9593032",
+        "question": [
+          "On active policies, what is the risk score weighted by sum insured for each writing entity?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Renewal Status`, MEASURE(`Prior Three Year Loss Ratio`) AS prior_3yr_loss_ratio\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals\n",
+              "WHERE `Renewal Status` IN ('Bound', 'Lost to Competitor')\n",
+              "GROUP BY ALL ORDER BY `Renewal Status`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "52a92cea6cf756b1b5bd04e54ebed7be",
+        "question": [
+          "Were the accounts we lost to competitors worse or better performers over the last three years than the ones we renewed?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Broker`, MEASURE(`Exposure Change`) AS exposure_change, MEASURE(`Risk Adjusted Rate Change`) AS rarc\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals\n",
+              "GROUP BY ALL ORDER BY `Broker`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "530184b6c47e5bdea507adebf1572dea",
+        "question": [
+          "By broker, how much did insured exposures move at renewal and what rate change did we get?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Renewal ID`, `Policy ID`, `Insured Name`, `Renewal Date`, MEASURE(`Quoted Renewal Premium`) AS quoted_premium\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals\n",
+              "WHERE `Renewal Status` = 'Quoted' AND `Renewal Date` BETWEEN DATE'2026-12-11' AND DATE'2026-12-31'\n",
+              "GROUP BY ALL ORDER BY `Renewal Date`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "554e93d7fd9359128e1551ec32055623",
+        "question": [
+          "List the renewals due in the rest of December 2026 that are still undecided, with insured, renewal date and quoted premium"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Submission ID`, `Policy ID`, MEASURE(`Bound Gross Written Premium`) AS bound_gwp\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_submissions\n",
+              "WHERE `Submission Status` = 'Bound' AND `Received Month` = DATE'2025-12-01'\n",
+              "GROUP BY ALL ORDER BY `Policy ID`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "558a434ccef15042a8ab9d83ff8ad199",
+        "question": [
+          "Which policies were written from submissions received in December 2025, and what premium did each bring?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Line of Business` AS lob, MEASURE(`Incurred Development`) AS incurred_development FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development WHERE `Is Latest Valuation` GROUP BY ALL),\n",
+              "b AS (SELECT `Line of Business` AS lob, MEASURE(`Net Loss Ratio`) AS net_loss_ratio FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL)\n",
+              "SELECT lob, incurred_development, net_loss_ratio FROM a FULL OUTER JOIN b USING (lob) ORDER BY incurred_development DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "56949f547e54530ca8d87ccaa921a329",
+        "question": [
+          "Which lines show the largest incurred development at the latest valuation, and what is their net loss ratio?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Held Reserves (Latest Valuation)`) AS held_reserves\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "57764ebf81c257088b6fcc6a5ddef13b",
+        "question": [
+          "What are our carried reserves, case plus IBNR, as of the latest valuation across the whole book?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Broker` AS broker, MEASURE(`Hit Ratio`) AS hit_ratio FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_submissions GROUP BY ALL),\n",
+              "b AS (SELECT `Broker` AS broker, MEASURE(`Renewal Retention Rate`) AS renewal_retention_rate FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals GROUP BY ALL),\n",
+              "c AS (SELECT `Broker` AS broker, MEASURE(`Gross Loss Ratio`) AS gross_loss_ratio FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL)\n",
+              "SELECT broker, hit_ratio, renewal_retention_rate, gross_loss_ratio FROM a FULL OUTER JOIN b USING (broker) FULL OUTER JOIN c USING (broker) ORDER BY broker"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "57f98fcc3bf65e649cdc8022c48f21fa",
+        "question": [
+          "Build a broker scorecard: hit ratio, renewal retention and gross loss ratio for each broker."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Broker`, MEASURE(`Hit Ratio`) AS hit_ratio\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_submissions\n",
+              "WHERE `Received Year` = 2025\n",
+              "GROUP BY ALL ORDER BY hit_ratio DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "59acf21e027351789899cc4b7efbc51c",
+        "question": [
+          "What hit ratio did each broker achieve on submissions received in 2025?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Outstanding Claim Count`) AS outstanding_claims\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "5b0a5776d7325f6aa3d16ba984b389d3",
+        "question": [
+          "How many claims are open right now if reopened claims count as open too?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Sub Line`, MEASURE(`Expiring Premium`) AS expiring_premium, MEASURE(`Quoted Renewal Premium`) AS quoted_premium,\n",
+              "  MEASURE(`Premium Change`) AS premium_change\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals\n",
+              "WHERE `Renewal Year` = 2026\n",
+              "GROUP BY ALL ORDER BY `Sub Line`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "5cd225742daf5f28a7ec8e44b843027d",
+        "question": [
+          "For 2026 renewals, how does quoted premium compare with expiring premium by class?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Renewed Count`) AS renewed, MEASURE(`Declined Renewal Count`) AS declined,\n",
+              "  MEASURE(`Lost to Competitor Count`) AS lost, MEASURE(`Decided Renewal Count`) AS decided\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals\n",
+              "WHERE `Renewal Year` = 2025"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "5efc4f0595d454c1b66fe2dac71417d8",
+        "question": [
+          "Of the 2025 renewals, how many did we bind, decline or lose to a competitor, and how many were decided in total?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Inception Quarter`, MEASURE(`Gross Written Premium`) AS gwp\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium\n",
+              "WHERE `Underwriting Year` = 2025\n",
+              "GROUP BY ALL ORDER BY `Inception Quarter`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "63821eab6f585435a95a5af594fa308b",
+        "question": [
+          "Quarter by quarter, how much premium did we write in 2025?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Line of Business` AS lob, MEASURE(`Total Reserves`) AS total_reserves FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY ALL),\n",
+              "b AS (SELECT `Line of Business` AS lob, MEASURE(`Case Reserve`) AS case_reserve, MEASURE(`IBNR Held`) AS ibnr_held FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development WHERE `Is Latest Valuation` GROUP BY ALL)\n",
+              "SELECT lob, total_reserves, case_reserve + ibnr_held AS held_reserves_latest, total_reserves - (case_reserve + ibnr_held) AS difference FROM a FULL OUTER JOIN b USING (lob) ORDER BY lob"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "63b79665a4ec5eb99aea7252031d99ee",
+        "question": [
+          "Check that total reserves in the claims snapshot match the case reserves plus IBNR at the latest development valuation, by line."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Risk Adjusted Rate Change`) AS rarc\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals\n",
+              "WHERE `Line of Business` = 'Marine' AND `Renewal Year` = 2026"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "695a0db0d6815f57aa9f27a7d6ae20b1",
+        "question": [
+          "What pricing movement are we getting on Marine renewals in 2026, after adjusting for risk?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Policy ID`, `Inception Date`, `Cancellation Date`, MEASURE(`Gross Written Premium`) AS gwp\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium\n",
+              "WHERE `Policy Status` = 'Cancelled' AND `Line of Business` = 'Construction' AND `Underwriting Year` = 2026\n",
+              "GROUP BY ALL ORDER BY `Cancellation Date`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "6dd7518d518354909495c32768ae2982",
+        "question": [
+          "List the cancelled Construction policies from the 2026 year of account with their inception and cancellation dates and premium"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Accident Year`, MEASURE(`Incurred Losses`) AS incurred, MEASURE(`Paid Losses`) AS paid,\n",
+              "  MEASURE(`Case Reserves`) AS case_reserves\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims\n",
+              "GROUP BY ALL ORDER BY `Accident Year`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "6e5d7e46254b5a7f8418e6abd9cc8f85",
+        "question": [
+          "Show gross incurred, paid and case reserves by accident year"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Claim Count`) AS claims\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "7013380547085c7baea4fba1e0f6b5e5",
+        "question": [
+          "How many claims have been reported against our book in total?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Line of Business` AS lob, MEASURE(`Total Sum Insured`) AS tsi FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure GROUP BY ALL),\n",
+              "b AS (SELECT `Line of Business` AS lob, MEASURE(`Gross Written Premium`) AS gwp FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL),\n",
+              "c AS (SELECT `Line of Business` AS lob, MEASURE(`Incurred Losses`) AS incurred FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY ALL),\n",
+              "d AS (SELECT `Line of Business` AS lob, MEASURE(`Renewal Retention Rate`) AS renewal_retention_rate FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals GROUP BY ALL)\n",
+              "SELECT lob, tsi, gwp, incurred, renewal_retention_rate FROM a FULL OUTER JOIN b USING (lob) FULL OUTER JOIN c USING (lob) FULL OUTER JOIN d USING (lob) ORDER BY lob"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "725da647edfa5a19ab16232a5ddcd62c",
+        "question": [
+          "For each line, show sum insured, gross written premium, incurred losses and renewal retention together."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Line of Business` AS lob, MEASURE(`Average Gross Written Premium`) AS avg_gwp FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL),\n",
+              "b AS (SELECT `Line of Business` AS lob, MEASURE(`Quoted Premium`) AS quoted_premium, MEASURE(`Quoted Submission Count`) AS quoted FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_submissions GROUP BY ALL)\n",
+              "SELECT lob, avg_gwp, quoted_premium / NULLIF(quoted, 0) AS avg_quoted_premium FROM a FULL OUTER JOIN b USING (lob) ORDER BY lob"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "726cbeb5bd7e5361a7dd70c7403aa046",
+        "question": [
+          "By line, compare the average written premium per policy with the average quoted premium per quoted submission."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Average Deductible`) AS avg_deductible\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure\n",
+              "WHERE `Territory` = 'LEO'"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "74cd348e2fd45232b42cf8af2ae9f9ff",
+        "question": [
+          "Average deductible for assets operating in low earth orbit"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Sub Line`, MEASURE(`Ceded Premium Ratio`) AS ceded_premium_ratio\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium\n",
+              "WHERE `Line of Business` = 'Marine'\n",
+              "GROUP BY ALL ORDER BY ceded_premium_ratio DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "7802c82c3d8559a6995e7ba1f0c5586c",
+        "question": [
+          "What cession rate are we running on each Marine class?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Underwriting Year` AS uw_year, `Valuation Year` AS valuation_year, MEASURE(`Incurred to Date`) AS incurred_to_date FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development WHERE `Underwriting Year` = 2023 GROUP BY ALL),\n",
+              "b AS (SELECT `Underwriting Year` AS uw_year, MEASURE(`Earned Premium`) AS earned_premium FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium WHERE `Underwriting Year` = 2023 GROUP BY ALL)\n",
+              "SELECT valuation_year, incurred_to_date, earned_premium, incurred_to_date / NULLIF(earned_premium, 0) AS incurred_lr FROM a FULL OUTER JOIN b USING (uw_year) ORDER BY valuation_year"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "794f7975806a5995928b500a7b8fd972",
+        "question": [
+          "How has incurred to date on the 2023 year of account developed at each valuation year, as a percentage of its earned premium?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Country of Risk`, MEASURE(`Gross Written Premium`) AS gwp\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium\n",
+              "GROUP BY ALL ORDER BY gwp DESC LIMIT 5"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "7bb0f56e85975d7f91b0f9d630a5aa15",
+        "question": [
+          "Which five countries of risk generate the most written premium?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Sub Line` AS sub_line, MEASURE(`Average Risk Score`) AS avg_risk_score FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure GROUP BY ALL),\n",
+              "b AS (SELECT `Sub Line` AS sub_line, MEASURE(`Gross Loss Ratio`) AS gross_loss_ratio FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL)\n",
+              "SELECT sub_line, avg_risk_score, gross_loss_ratio FROM a FULL OUTER JOIN b USING (sub_line) ORDER BY sub_line"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "7be5faff84635cb9affe5b6658e1e3e6",
+        "question": [
+          "By class of business, compare the average risk score of the insured assets with the gross loss ratio."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Broker`, MEASURE(`Expense Ratio`) AS expense_ratio, MEASURE(`Acquisition Cost Ratio`) AS acquisition_cost_ratio\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium\n",
+              "GROUP BY ALL ORDER BY acquisition_cost_ratio DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "8108f1d1c3f25675aeabf5008b1830cb",
+        "question": [
+          "Which brokers cost us the most to place business, as an expense ratio and as an acquisition cost ratio?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Broker`, MEASURE(`Total Sum Insured`) AS total_sum_insured\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure\n",
+              "WHERE `Underwriting Year` = 2025 AND `Line of Business` = 'Aviation'\n",
+              "GROUP BY ALL ORDER BY total_sum_insured DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "81387a9d4b715d17996edab5c50a8ccb",
+        "question": [
+          "How much sum insured did each broker bring us on 2025 year of account Aviation policies?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Underwriting Year`, MEASURE(`Total Sum Insured`) AS total_sum_insured\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure\n",
+              "GROUP BY ALL ORDER BY `Underwriting Year`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "8142ad66b05951b1940c68f48cbef1d8",
+        "question": [
+          "How has total sum insured moved from one underwriting year to the next?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Country of Risk` AS country, MEASURE(`Gross Written Premium`) AS gwp FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL),\n",
+              "b AS (SELECT `Country of Risk` AS country, MEASURE(`Claim Count`) AS claims FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY ALL)\n",
+              "SELECT country, gwp, claims FROM a LEFT JOIN b USING (country) ORDER BY gwp DESC LIMIT 10"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "81ae15687bf657c8b8ec95cd56243125",
+        "question": [
+          "Which ten countries of risk bring in the most gross written premium, and how many claims come from each?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Insured Name`, MEASURE(`Gross Written Premium`) AS gwp\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium\n",
+              "GROUP BY ALL ORDER BY gwp DESC LIMIT 10"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "826b477473a85040821bba733bec7e0b",
+        "question": [
+          "Who are our ten biggest insureds by written premium?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Line of Business`, MEASURE(`Incurred Losses`) AS incurred_losses, MEASURE(`Paid Losses`) AS paid_losses,\n",
+              "  MEASURE(`Net Incurred Losses`) AS net_incurred_losses, MEASURE(`Reinsurance Recoverable`) AS ri_recoverable\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium\n",
+              "GROUP BY ALL ORDER BY `Line of Business`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "84bfd1be5bdc59dc8141de194a3e93b6",
+        "question": [
+          "By line, how do incurred, paid and net incurred losses compare, and how much is recoverable from reinsurers?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Line of Business` AS lob, MEASURE(`Claim Count`) AS cat_claims, MEASURE(`Incurred Losses`) AS cat_incurred FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims WHERE `Severity Band` = 'Catastrophic' GROUP BY ALL),\n",
+              "b AS (SELECT `Line of Business` AS lob, MEASURE(`Total Sum Insured`) AS tsi FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure GROUP BY ALL)\n",
+              "SELECT lob, cat_claims, cat_incurred, tsi, cat_incurred / NULLIF(tsi, 0) AS cat_incurred_to_tsi FROM a FULL OUTER JOIN b USING (lob) ORDER BY lob"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "850d9f64e93c58799ebe66e4ec7b90fa",
+        "question": [
+          "By line, how much catastrophic-severity claim activity do we have relative to total sum insured?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Gross Written Premium`) AS gross_written_premium\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "877a351e80f55512908ebea3f6fecd8b",
+        "question": [
+          "What is our total gross written premium across the whole book?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Development Months`, MEASURE(`Paid to Incurred Ratio`) AS paid_to_incurred\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development\n",
+              "WHERE `Accident Year` = 2023\n",
+              "GROUP BY ALL ORDER BY `Development Months`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "8a00e63441ba5734896731391a8feea3",
+        "question": [
+          "What share of incurred had been paid at each development age for accident year 2023?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Sub Line` AS sub_line, MEASURE(`Hit Ratio`) AS hit_ratio FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_submissions GROUP BY ALL),\n",
+              "b AS (SELECT `Sub Line` AS sub_line, MEASURE(`Average Gross Written Premium`) AS avg_gwp FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL)\n",
+              "SELECT sub_line, hit_ratio, avg_gwp FROM a FULL OUTER JOIN b USING (sub_line) ORDER BY hit_ratio DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "8afac8d3bbc154ccaa00625245f97df3",
+        "question": [
+          "Which classes of business convert submissions best, and what is the average premium per policy in those classes?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Underwriting Year` AS uw_year, MEASURE(`Policy Count`) AS policies, MEASURE(`Gross Loss Ratio`) AS gross_loss_ratio FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium WHERE `Underwriting Year` = 2022 GROUP BY ALL),\n",
+              "b AS (SELECT `Underwriting Year` AS uw_year, MEASURE(`Claim Count`) AS claims FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims WHERE `Underwriting Year` = 2022 GROUP BY ALL)\n",
+              "SELECT uw_year, policies, gross_loss_ratio, claims FROM a FULL OUTER JOIN b USING (uw_year)"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "8b4dd7d7274d5cbabc0e968d8a956cd8",
+        "question": [
+          "Our 2022 year of account is thin. How many policies and claims does it have, and what is its gross loss ratio?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Original Currency`, MEASURE(`Average Gross Written Premium`) AS avg_gwp\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium\n",
+              "GROUP BY ALL ORDER BY avg_gwp DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "8c9b733c727c57a0a9a5bd41d00c11f4",
+        "question": [
+          "What is the average premium per policy for each original policy currency?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Line of Business` AS lob, MEASURE(`Renewed Premium`) AS renewed_premium FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals WHERE `Renewal Year` = 2025 GROUP BY ALL),\n",
+              "b AS (SELECT `Line of Business` AS lob, MEASURE(`Earned Premium`) AS earned_premium FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium WHERE `Underwriting Year` = 2025 GROUP BY ALL)\n",
+              "SELECT lob, renewed_premium, earned_premium FROM a FULL OUTER JOIN b USING (lob) ORDER BY lob"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "8d398662ef3659e9bfa1cf826e515afe",
+        "question": [
+          "For renewals in 2025, how much premium did we renew in each line compared with earned premium on the 2025 year of account?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Policy Claim Count`) AS claim_count\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium\n",
+              "WHERE `Underwriting Year` = 2025"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "8d87e76101295b918b51e7b89490e9c3",
+        "question": [
+          "How many claims have been reported against policies written in the 2025 year of account?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Sub Line`, MEASURE(`Hit Ratio`) AS hit_ratio\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_submissions\n",
+              "WHERE `Line of Business` = 'Aviation'\n",
+              "GROUP BY ALL ORDER BY hit_ratio DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "8eba475166f3517fa59a41d4e1c33de2",
+        "question": [
+          "What is our strike rate on quotes for each Aviation class?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Received Month`, MEASURE(`Quoted Submission Count`) AS quotes_issued\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_submissions\n",
+              "WHERE `Received Year` = 2025\n",
+              "GROUP BY ALL ORDER BY `Received Month`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "8fbc70b07aab580b88915e410b00021a",
+        "question": [
+          "How many quotes did we issue each month on submissions received in 2025?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Line of Business` AS lob, MEASURE(`Total Deductible`) AS total_deductible FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure GROUP BY ALL),\n",
+              "b AS (SELECT `Line of Business` AS lob, MEASURE(`Paid Losses`) AS paid FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY ALL)\n",
+              "SELECT lob, total_deductible, paid FROM a FULL OUTER JOIN b USING (lob) ORDER BY lob"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "9081ce4fbaea52c3b2084ebedc376564",
+        "question": [
+          "By line, compare total deductibles on insured assets with gross paid losses."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Underwriting Year` AS uw_year, MEASURE(`Incurred (Latest Valuation)`) AS incurred_latest FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development GROUP BY ALL),\n",
+              "b AS (SELECT `Underwriting Year` AS uw_year, MEASURE(`Earned Premium`) AS earned_premium FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL)\n",
+              "SELECT uw_year, incurred_latest, earned_premium, incurred_latest / NULLIF(earned_premium, 0) AS loss_ratio FROM a FULL OUTER JOIN b USING (uw_year) ORDER BY uw_year"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "90a6db470af658d1a8af38242d80647d",
+        "question": [
+          "Using the latest claim valuation, what is the incurred loss ratio by underwriting year (latest incurred over earned premium of that year of account)?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Accident Year` AS ay, MEASURE(`Claim Count`) AS claims, MEASURE(`Incurred Losses`) AS incurred FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY ALL),\n",
+              "b AS (SELECT `Accident Year` AS ay, MEASURE(`Incurred (Latest Valuation)`) AS incurred_latest FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development GROUP BY ALL)\n",
+              "SELECT ay, claims, incurred, incurred_latest FROM a FULL OUTER JOIN b USING (ay) ORDER BY ay"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "941e4bc768065ca694c894c9b33d5c1a",
+        "question": [
+          "By accident year, compare claim count and incurred from the claims snapshot with the latest-valuation incurred from development."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Underwriter`, MEASURE(`Total Sum Insured`) AS total_sum_insured\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure\n",
+              "WHERE `Asset Type` = 'Satellite'\n",
+              "GROUP BY ALL ORDER BY total_sum_insured DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "976ea76cebb952838d58990d145dabe0",
+        "question": [
+          "Which underwriters carry the most sum insured on satellites?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Line of Business` AS lob, MEASURE(`Gross Written Premium`) AS gwp FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL),\n",
+              "b AS (SELECT `Line of Business` AS lob, MEASURE(`Claim Count`) AS claims FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY ALL),\n",
+              "c AS (SELECT `Line of Business` AS lob, MEASURE(`Submission Count`) AS submissions FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_submissions GROUP BY ALL)\n",
+              "SELECT lob, gwp, claims, submissions FROM a FULL OUTER JOIN b USING (lob) FULL OUTER JOIN c USING (lob) ORDER BY lob"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "997c55e778c15a158fa3571def25bd9b",
+        "question": [
+          "Give me one view per line with gross written premium, number of claims and number of submissions received."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Sub Line`, MEASURE(`Total Deductible`) AS total_deductible, MEASURE(`Average Deductible`) AS avg_deductible\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure\n",
+              "WHERE `Classification Society` = 'DNV'\n",
+              "GROUP BY ALL ORDER BY `Sub Line`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "9c81e12ca6f154e5be42cd3458b70d80",
+        "question": [
+          "For DNV-classed assets, what are the total and average deductibles by class of business?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Broker` AS broker, MEASURE(`Bound Gross Written Premium`) AS bound_gwp_submissions, MEASURE(`Bound Submission Count`) AS bound_submissions FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_submissions GROUP BY ALL),\n",
+              "b AS (SELECT `Broker` AS broker, MEASURE(`Gross Written Premium`) AS gwp, MEASURE(`Policy Count`) AS policies FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL)\n",
+              "SELECT broker, bound_gwp_submissions, bound_submissions, gwp, policies FROM a FULL OUTER JOIN b USING (broker) ORDER BY broker"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "9d19eb5482b95489a993ea63bd25d2e4",
+        "question": [
+          "Reconcile, by broker, the bound premium recorded on submissions with gross written premium on policies."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Renewal Month` AS month, MEASURE(`Renewal Count`) AS renewals FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals WHERE `Renewal Year` = 2026 GROUP BY ALL),\n",
+              "b AS (SELECT DATE_TRUNC('MONTH', `Expiry Date`) AS month, MEASURE(`Policy Count`) AS expiring_policies FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium WHERE YEAR(`Expiry Date`) = 2026 GROUP BY ALL)\n",
+              "SELECT month, renewals, expiring_policies FROM a FULL OUTER JOIN b USING (month) ORDER BY month"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "9de6b2f4690956bf8fe1670ae01a69de",
+        "question": [
+          "For 2026, how many renewals fall due each month versus how many policies expire that month?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Line of Business` AS lob, MEASURE(`Claim Count`) AS open_latest FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development WHERE `Is Latest Valuation` AND `Claim Status at Valuation` IN ('Open', 'Reopened') GROUP BY ALL),\n",
+              "b AS (SELECT `Line of Business` AS lob, MEASURE(`Outstanding Claim Count`) AS outstanding FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY ALL)\n",
+              "SELECT lob, open_latest, outstanding FROM a FULL OUTER JOIN b USING (lob) ORDER BY lob"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "9fa60f1eb9e45c46b9dac2ebbc2210df",
+        "question": [
+          "Do open claims at the latest valuation in the development data match the outstanding claim count in the claims snapshot, by line?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Insured Name` AS insured, MEASURE(`Gross Written Premium`) AS gwp FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL),\n",
+              "b AS (SELECT `Insured Name` AS insured, MEASURE(`Incurred Losses`) AS incurred FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY ALL)\n",
+              "SELECT insured, gwp, incurred FROM a LEFT JOIN b USING (insured) ORDER BY gwp DESC LIMIT 10"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "a0ffbbc465cd57ea874eab2e1c576780",
+        "question": [
+          "For our ten largest insureds by gross written premium, what are their incurred losses?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Valuation Date`, MEASURE(`Incurred Development`) AS incurred_development\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development\n",
+              "WHERE `Underwriting Year` = 2024 AND `Line of Business` = 'Aviation' AND `Valuation Year` = 2026\n",
+              "GROUP BY ALL ORDER BY `Valuation Date`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "a123fb40899a591fb3fb59356e20be10",
+        "question": [
+          "Quarter by quarter in 2026, how much did incurred move on underwriting year 2024 Aviation claims?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Policy Status`, MEASURE(`Exposure Count`) AS assets\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure\n",
+              "WHERE `Line of Business` = 'Construction'\n",
+              "GROUP BY ALL ORDER BY `Policy Status`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "a6ed2854c6b857e0b72605cf25f1365c",
+        "question": [
+          "For Construction, how many insured assets are on active, expired and cancelled policies?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Line of Business`, MEASURE(`Insured Policy Count`) AS insured_policies\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure\n",
+              "GROUP BY ALL ORDER BY `Line of Business`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "a72be15141d15629a6829244f12348ec",
+        "question": [
+          "How many policies have at least one insured asset recorded, by line of business?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Incurred Age-to-Age Factor`) AS incurred_ata\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development\n",
+              "WHERE `Development Months` = 3"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "a9bb8ab943385577bad5e2a7a1e0a018",
+        "question": [
+          "What is the incurred development factor into the 3-month age, across all accident years?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Writing Entity`, MEASURE(`Premium Retention Rate`) AS premium_retention, MEASURE(`Renewal Retention Rate`) AS count_retention\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals\n",
+              "GROUP BY ALL ORDER BY `Writing Entity`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "ab3a6a8dbe055aa9848c7cee7ea3a7d7",
+        "question": [
+          "For each writing entity, compare renewal retention measured by premium with retention measured by policy count"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Is Renewal Policy`, MEASURE(`Gross Written Premium`) AS gwp\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium\n",
+              "GROUP BY ALL"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "ab56d500140a51f099bd24dd2bcd4092",
+        "question": [
+          "How much premium comes from new business versus renewal business?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Incurred Age-to-Age Factor`) AS incurred_ata\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development\n",
+              "WHERE `Accident Year` = 2024 AND `Development Months` = 15"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "acf4a0782fe8501bb1aa210c5562b16d",
+        "question": [
+          "What is the LDF for accident year 2024 from 12 to 15 months?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Severity Band`, MEASURE(`Average Claim Severity`) AS avg_claim_severity\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims\n",
+              "GROUP BY ALL ORDER BY avg_claim_severity DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "ada100386c475374bb1ecdc0fc0fc6be",
+        "question": [
+          "What is the average claim size in each severity band?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Policy ID` AS policy_id, `Original Currency` AS currency, MEASURE(`Earned Premium`) AS earned_premium FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL),\n",
+              "b AS (SELECT `Policy ID` AS policy_id, MEASURE(`Incurred Losses`) AS incurred FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY ALL)\n",
+              "SELECT currency, SUM(earned_premium) AS earned_premium, SUM(COALESCE(incurred, 0)) AS incurred, SUM(COALESCE(incurred, 0)) / NULLIF(SUM(earned_premium), 0) AS gross_loss_ratio FROM a LEFT JOIN b USING (policy_id) GROUP BY currency ORDER BY currency"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "af8e94b6125b5655acb22d1712de4d64",
+        "question": [
+          "What is the gross loss ratio by original policy currency, using claims incurred per policy and earned premium?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Line of Business` AS lob, MEASURE(`Paid to Incurred Ratio`) AS paid_to_incurred_claims FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY ALL),\n",
+              "b AS (SELECT `Line of Business` AS lob, MEASURE(`Paid to Incurred Ratio`) AS paid_to_incurred_dev FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development WHERE `Is Latest Valuation` GROUP BY ALL)\n",
+              "SELECT lob, paid_to_incurred_claims, paid_to_incurred_dev FROM a FULL OUTER JOIN b USING (lob) ORDER BY lob"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "b11d743f233e57a18e482f8764924f0c",
+        "question": [
+          "Compare the paid-to-incurred ratio from the current claims snapshot with the one from the latest development valuation, by line."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Renewal Count`) AS renewal_count, MEASURE(`Renewal Retention Rate`) AS renewal_retention_rate\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals\n",
+              "WHERE `Broker Recommendation` = 'Shop'"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "b373344ed75151c1916bc358626e1294",
+        "question": [
+          "When the broker advised the client to shop the risk, how many renewals were there and how many did we keep?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Submission Count`) AS submission_count\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_submissions\n",
+              "WHERE `Received Year` = 2025"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "b38e9671501d551e856aaec0da0ec768",
+        "question": [
+          "How many submissions did brokers send us in 2025?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Line of Business` AS lob, MEASURE(`Average Notification Lag Days`) AS avg_lag_days FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims WHERE `Underwriting Year` = 2025 GROUP BY ALL),\n",
+              "b AS (SELECT `Line of Business` AS lob, MEASURE(`Gross Written Premium`) AS gwp FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium WHERE `Underwriting Year` = 2025 GROUP BY ALL)\n",
+              "SELECT lob, avg_lag_days, gwp FROM a FULL OUTER JOIN b USING (lob) ORDER BY lob"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "b4b6de13affd5c6c987eb8984242bda8",
+        "question": [
+          "For the 2025 year of account, what is the average notification lag on claims and the gross written premium in each line?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Claim Count`) AS claims, MEASURE(`Incurred Losses`) AS incurred\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims\n",
+              "WHERE `Policy ID` = 'POL-001887'"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "b6bf9eca493d5837b8127fc45e88a22a",
+        "question": [
+          "How many claims and how much gross incurred sit on policy POL-001887?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Country of Risk`, MEASURE(`Total Sum Insured`) AS total_sum_insured\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure\n",
+              "WHERE `Line of Business` = 'Marine'\n",
+              "GROUP BY ALL ORDER BY total_sum_insured DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "b77b7641f2ba5d27a76c39e9e0ac78a0",
+        "question": [
+          "What's the TSI by country of risk for our Marine business?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Broker` AS broker, MEASURE(`Renewal Retention Rate`) AS renewal_retention_rate FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals GROUP BY ALL),\n",
+              "b AS (SELECT `Broker` AS broker, MEASURE(`Gross Loss Ratio`) AS gross_loss_ratio FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL)\n",
+              "SELECT broker, renewal_retention_rate, gross_loss_ratio FROM a FULL OUTER JOIN b USING (broker) ORDER BY broker"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "b8b9ca384d0750208b1f11d335ede7f6",
+        "question": [
+          "By broker, how does renewal retention compare with the gross loss ratio on that broker's business?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Sub Line`, MEASURE(`Ceded Premium`) AS ceded_premium, MEASURE(`Earned Premium`) AS earned_premium\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium\n",
+              "GROUP BY ALL ORDER BY `Sub Line`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "b8f795d489d357cb80c7c2e57d818933",
+        "question": [
+          "Break down ceded premium and earned premium by class of business"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Incurred (Latest Valuation)`) AS incurred_latest\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development\n",
+              "WHERE `Claim ID` = 'CLM-002851'"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "b91edf45595f5bee9ba2c8cd61959695",
+        "question": [
+          "What is the latest gross incurred on claim CLM-002851 according to the development data?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Valuation Date`, MEASURE(`Reinsurance Recoverable to Date`) AS ri_recoverable,\n",
+              "  MEASURE(`Net Incurred to Date`) AS net_incurred\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development\n",
+              "WHERE `Sub Line` = 'Hull' AND `Valuation Year` = 2025\n",
+              "GROUP BY ALL ORDER BY `Valuation Date`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "b943ac2431435df5afe76914e46110a9",
+        "question": [
+          "For Hull claims, what were the reinsurance recoverables and net incurred at each 2025 valuation date?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Net Earned Premium`) AS net_earned_premium\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium\n",
+              "WHERE `Policy Status` = 'Active'"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "bbad5945401956e6bf346d2aa41f13fc",
+        "question": [
+          "What is the net earned premium on policies that are still in force?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Expiring Underwriting Year`, MEASURE(`Renewed Premium`) AS renewed_premium\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals\n",
+              "GROUP BY ALL ORDER BY `Expiring Underwriting Year`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "bbb3f060ff2857b0ab1ef465835ae0fe",
+        "question": [
+          "How much renewal premium did we bind, split by the year of account of the expiring policy?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Paid (Latest Valuation)`) AS paid_latest\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development\n",
+              "WHERE `Accident Year` = 2024"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "bdc1b347e3155438925a8bce03978ac5",
+        "question": [
+          "How much has been paid on accident year 2024 claims as of the most recent valuation?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Policy Count`) AS policy_count, MEASURE(`Gross Written Premium`) AS gwp\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium\n",
+              "WHERE `Has Claims` = false"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "bf1a642266645f86a16f0ff2e75f0a6e",
+        "question": [
+          "How many policies have never had a claim, and how much premium do they carry?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Insured Name`, MEASURE(`Submission Count`) AS submission_count\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_submissions\n",
+              "WHERE `Line of Business` = 'Construction' AND `Received Year` = 2026\n",
+              "GROUP BY ALL ORDER BY submission_count DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "c0437284def051f4a4adf36645e2b887",
+        "question": [
+          "Which clients submitted the most Construction risks to us in 2026?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Line of Business` AS lob, MEASURE(`Recovery Ratio`) AS recovery_ratio FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY ALL),\n",
+              "b AS (SELECT `Line of Business` AS lob, MEASURE(`Ceded Premium Ratio`) AS ceded_premium_ratio FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL)\n",
+              "SELECT lob, recovery_ratio, ceded_premium_ratio FROM a FULL OUTER JOIN b USING (lob) ORDER BY lob"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "c0f5e90a64325601814b77f39ce7e597",
+        "question": [
+          "By line, how does the share of incurred recovered from reinsurers compare with the share of premium we cede?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Development Months`, MEASURE(`Incurred on Known Claims`) AS incurred_known,\n",
+              "  MEASURE(`Incurred at Prior Valuation`) AS incurred_prior\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development\n",
+              "WHERE `Accident Year` = 2025 AND `Line of Business` = 'Construction'\n",
+              "GROUP BY ALL ORDER BY `Development Months`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "c203d733d11e53d990c3b9f0a501cfa4",
+        "question": [
+          "For accident year 2025 Construction claims, compare incurred on known claims with the same claims' incurred at the prior valuation, by development age"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Line of Business`, MEASURE(`Combined Ratio`) AS combined_ratio\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium\n",
+              "WHERE `Underwriting Year` = 2024\n",
+              "GROUP BY ALL ORDER BY `Line of Business`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "c42e6ffe70795588a453396167030a2a",
+        "question": [
+          "What was the combined ratio for each line on the 2024 underwriting year?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Underwriter`, MEASURE(`Net Incurred Losses`) AS net_incurred,\n",
+              "  MEASURE(`Reinsurance Recoverable`) AS ri_recoverable\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims\n",
+              "WHERE `Broker` = 'Marsh McLennan'\n",
+              "GROUP BY ALL ORDER BY `Underwriter`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "c485571660555505b30ce2ae8d0f9fd3",
+        "question": [
+          "For business placed through Marsh McLennan, show net incurred and reinsurance recoverables by underwriter"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Line of Business`, MEASURE(`Gross Written Premium`) AS gwp, MEASURE(`Net Written Premium`) AS nwp\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium\n",
+              "GROUP BY ALL ORDER BY gwp DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "c573876d827354a1bb78a15cb43e02aa",
+        "question": [
+          "Show gross and net written premium side by side for Marine, Aviation and Construction"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Underwriting Year`, MEASURE(`Paid to Incurred Ratio`) AS paid_to_incurred\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims\n",
+              "WHERE `Line of Business` = 'Aviation'\n",
+              "GROUP BY ALL ORDER BY `Underwriting Year`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "c780d8512c095050961f87d678121f90",
+        "question": [
+          "For Aviation, what is the paid to incurred ratio by year of account?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Writing Entity` AS writing_entity, MEASURE(`Sum Insured Weighted Risk Score`) AS weighted_risk FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure GROUP BY ALL),\n",
+              "b AS (SELECT `Writing Entity` AS writing_entity, MEASURE(`Gross Loss Ratio`) AS gross_loss_ratio FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL)\n",
+              "SELECT writing_entity, weighted_risk, gross_loss_ratio FROM a FULL OUTER JOIN b USING (writing_entity) ORDER BY weighted_risk DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "d0612692c9fc599ca63a78bc1b15a583",
+        "question": [
+          "Is the sum-insured-weighted risk score of each writing entity's portfolio related to its gross loss ratio?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Exposure Count`) AS assets, MEASURE(`Total Sum Insured`) AS total_sum_insured\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure\n",
+              "WHERE `Policy ID` = 'POL-000006'"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "d17340e3c51256e080db74cba172541c",
+        "question": [
+          "What is the total sum insured on policy POL-000006?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT MEASURE(`Reopened Claim Count`) AS reopened_claims\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims\n",
+              "WHERE `Accident Year` = 2026"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "d20bd7205bb85171ae0140ae4c3fb5e6",
+        "question": [
+          "How many reopened claims do we have from accident year 2026?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Inception Month`, MEASURE(`Policy Count`) AS policy_count\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium\n",
+              "WHERE `Underwriting Year` = 2026\n",
+              "GROUP BY ALL ORDER BY `Inception Month`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "d585a6f4dc5054da9213c52773fc2f70",
+        "question": [
+          "How many new policies incepted each month during 2026?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Underwriting Year` AS uw_year, MEASURE(`Incurred Age-to-Age Factor`) AS incurred_ata, MEASURE(`Incurred on Known Claims`) AS incurred_known, MEASURE(`Incurred at Prior Valuation`) AS incurred_prior FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development GROUP BY ALL),\n",
+              "b AS (SELECT `Underwriting Year` AS uw_year, MEASURE(`Earned Premium`) AS earned_premium FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL)\n",
+              "SELECT uw_year, incurred_ata, incurred_known, incurred_prior, earned_premium FROM a FULL OUTER JOIN b USING (uw_year) ORDER BY uw_year"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "dec084dbeed35c0f8f2546994addb14b",
+        "question": [
+          "By underwriting year, show the incurred age-to-age factor from the development data alongside earned premium."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Broker` AS broker, MEASURE(`Quote Ratio`) AS quote_ratio, MEASURE(`Hit Ratio`) AS hit_ratio FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_submissions GROUP BY ALL),\n",
+              "b AS (SELECT `Broker` AS broker, MEASURE(`Gross Written Premium`) AS gwp, MEASURE(`Combined Ratio`) AS combined_ratio FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL)\n",
+              "SELECT broker, quote_ratio, hit_ratio, gwp, combined_ratio FROM a FULL OUTER JOIN b USING (broker) ORDER BY gwp DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "e0c70855f9af5837a7c6c8e112c02af1",
+        "question": [
+          "For each broker give the quote ratio, the hit ratio, the gross written premium and the combined ratio."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Line of Business` AS lob, MEASURE(`Risk Adjusted Rate Change`) AS rarc FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals GROUP BY ALL),\n",
+              "b AS (SELECT `Line of Business` AS lob, MEASURE(`Gross Loss Ratio`) AS gross_loss_ratio FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL)\n",
+              "SELECT lob, rarc, gross_loss_ratio FROM a FULL OUTER JOIN b USING (lob) ORDER BY gross_loss_ratio DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "e11b5f896d745c23b41be47848630791",
+        "question": [
+          "Is the risk-adjusted rate change we achieved at renewal higher in the lines with worse gross loss ratios?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Line of Business`, MEASURE(`Renewal Retention Rate`) AS renewal_retention_rate\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals\n",
+              "WHERE `Renewal Year` = 2025\n",
+              "GROUP BY ALL ORDER BY `Line of Business`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "e55f70e1c5845efd96d1defee8381ac4",
+        "question": [
+          "What renewal retention did each line achieve in 2025?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Underwriter`, MEASURE(`Declined Submission Count`) AS declined, MEASURE(`Not Taken Up Count`) AS not_taken_up\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_submissions\n",
+              "WHERE `Received Year` = 2024\n",
+              "GROUP BY ALL ORDER BY `Underwriter`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "e591090907675157ba7603872a33ee93",
+        "question": [
+          "For 2024 submissions, how many did each underwriter decline and how many quotes were not taken up?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Underwriter`, MEASURE(`Pending Renewal Count`) AS pending_renewals, MEASURE(`Quoted Renewal Premium`) AS quoted_premium\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals\n",
+              "WHERE `Renewal Quarter` = DATE'2027-01-01' AND `Renewal Status` = 'Quoted'\n",
+              "GROUP BY ALL ORDER BY quoted_premium DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "e74ddf1b83d35e21a287c1a23a80d7b4",
+        "question": [
+          "Which underwriters still have open renewal quotes falling due in the first quarter of 2027, and how much premium is quoted?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Received Quarter`, MEASURE(`Submission Count`) AS submissions, MEASURE(`Bound Submission Count`) AS bound\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_submissions\n",
+              "WHERE `Received Year` = 2026\n",
+              "GROUP BY ALL ORDER BY `Received Quarter`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "ea4b657b39825811880002ecf204ff11",
+        "question": [
+          "Each quarter of 2026, how many submissions came in and how many turned into bound policies?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Sub Line`, MEASURE(`IBNR`) AS ibnr, MEASURE(`Total Reserves`) AS total_reserves\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims\n",
+              "WHERE `Line of Business` = 'Construction' AND `Claim Status` = 'Open'\n",
+              "GROUP BY ALL ORDER BY `Sub Line`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "ecb1c13e59a958cca03ac739a2f15c2f",
+        "question": [
+          "What IBNR and total reserves are we holding on open Construction claims, by class?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Line of Business` AS lob, MEASURE(`Policy Count`) AS policies_with_claims, MEASURE(`Policy Claim Count`) AS policy_claims FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium WHERE `Has Claims` GROUP BY ALL),\n",
+              "b AS (SELECT `Line of Business` AS lob, MEASURE(`Claim Count`) AS claims FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY ALL)\n",
+              "SELECT lob, policies_with_claims, policy_claims, claims, claims / NULLIF(policies_with_claims, 0) AS claims_per_claiming_policy FROM a FULL OUTER JOIN b USING (lob) ORDER BY lob"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "ece5719e125d59c2845cb4e2eb01ec50",
+        "question": [
+          "Compare the number of policies with claims against total claims per line, to see how concentrated claims are."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Adjuster`, MEASURE(`Outstanding Claim Count`) AS outstanding_claims\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims\n",
+              "GROUP BY ALL ORDER BY outstanding_claims DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "f055367dde505048bdfaeac49d500d06",
+        "question": [
+          "How many claims are still outstanding with each loss adjuster firm?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Writing Entity`, MEASURE(`Bound Gross Written Premium`) AS bound_gwp\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_submissions\n",
+              "WHERE `Writing Entity` IS NOT NULL\n",
+              "GROUP BY ALL ORDER BY bound_gwp DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "f10e5891a8e058bfba34cb3003a7267f",
+        "question": [
+          "Which writing entity booked the most premium from bound submissions?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Claim Status at Valuation`, MEASURE(`Claim Count`) AS claims\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development\n",
+              "WHERE `Valuation Date` = DATE'2025-12-31'\n",
+              "GROUP BY ALL ORDER BY `Claim Status at Valuation`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "f6ee9bff49ef535b92c6e0516cc123e5",
+        "question": [
+          "How many claims were open, closed or reopened at the year-end 2025 valuation?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Writing Entity`, MEASURE(`Recovery Ratio`) AS recovery_ratio\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims\n",
+              "GROUP BY ALL ORDER BY `Writing Entity`"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "f781ca99e587536188e0f02e20ebdb19",
+        "question": [
+          "What percentage of gross incurred do we recover from reinsurers for each writing entity?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Line of Business` AS lob, MEASURE(`Total Sum Insured`) AS tsi FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure GROUP BY ALL),\n",
+              "b AS (SELECT `Line of Business` AS lob, MEASURE(`Gross Written Premium`) AS gwp FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL)\n",
+              "SELECT lob, tsi, gwp, gwp / NULLIF(tsi, 0) * 1000000 AS premium_per_million_tsi FROM a FULL OUTER JOIN b USING (lob) ORDER BY lob"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "f97db54595575d82bceb38c3cd4d74b2",
+        "question": [
+          "Show total insured values next to gross written premium for each line, and the premium rate per million of sum insured."
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "WITH a AS (SELECT `Received Quarter` AS qtr, MEASURE(`Submission Count`) AS submissions FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_submissions WHERE `Received Year` = 2025 GROUP BY ALL),\n",
+              "b AS (SELECT `Inception Quarter` AS qtr, MEASURE(`Policy Count`) AS policies FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium WHERE `Underwriting Year` = 2025 GROUP BY ALL)\n",
+              "SELECT qtr, submissions, policies FROM a FULL OUTER JOIN b USING (qtr) ORDER BY qtr"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "fbda742156435aefbfba246b54620aa4",
+        "question": [
+          "Quarter by quarter in 2025, how many submissions did we receive and how many policies incepted?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT `Country of Risk`, MEASURE(`Incurred Including IBNR`) AS incurred_incl_ibnr\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims\n",
+              "GROUP BY ALL ORDER BY incurred_incl_ibnr DESC"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "fc68e7be96345ca89aadf7104ae22a40",
+        "question": [
+          "Ultimate incurred, including IBNR, by country of risk"
+        ]
+      }
+    ]
+  },
   "config": {
     "sample_questions": [
       {
