@@ -2,6 +2,7 @@
 
 Reverse-chronological index of build-wave session summaries.
 
+* 2026-12-12 | wave 11 | session 15 | [Tuning Iteration 4 (Conditional, MV-First)](2026-12-12_w11-15-tuning-iteration-04.md) | edit | pass
 * 2026-12-12 | wave 10 | session 14 | [Tuning Iteration 3 (MV-First)](2026-12-12_w10-14-tuning-iteration-03.md) | edit | pass
 * 2026-12-12 | wave 9 | session 13 | [Tuning Iteration 2 (MV-First)](2026-12-12_w9-13-tuning-iteration-02.md) | edit | pass
 * 2026-12-12 | wave 8 | session 12 | [Tuning Iteration 1 (MV-First)](2026-12-12_w8-12-tuning-iteration-01.md) | edit | pass
