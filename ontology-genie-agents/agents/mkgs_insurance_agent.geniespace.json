@@ -2525,8 +2525,7 @@
     "text_instructions": [
       {
         "content": [
-          "To compare measures that live in different metric views (for example claims, renewals or submissions against premium), aggregate each view separately with MEASURE() in its own CTE grouped by the shared dimension (Policy ID, Broker, Line of Business, Writing Entity or Underwriting Year), then join the CTE results on that dimension.",
-          "\nWhen you divide one amount by another across metric views (for example incurred to date as a percentage of earned premium), return the ratio as a 0-1 fraction (0.55 = 55%); do not multiply by 100."
+          "To compare measures that live in different metric views (for example claims, renewals or submissions against premium), aggregate each view separately with MEASURE() in its own CTE grouped by the shared dimension (Policy ID, Broker, Line of Business, Writing Entity or Underwriting Year), then join the CTE results on that dimension."
         ],
         "id": "7db0f891b7285fb9a25068be80377a8b"
       }
