@@ -1,0 +1,396 @@
+# View group: group_a (metric views: mv_mkgs_insurance_claim_development, mv_mkgs_insurance_claims, mv_mkgs_insurance_exposure)
+# Group A = first half of ontology-metric-views/metric_views/manifest.json by name (3 of 6 views).
+# expected_sql checked SUCCEEDED on 2026-12-12 (rendered tokens, read-only); data as_of 2026-12-10.
+
+# ---------------------------------------------------------------- mv_mkgs_insurance_claim_development
+- id: a-001
+  question: "Show the paid link ratios for each accident year at each development age"
+  expected_sql: |
+    SELECT `Accident Year`, `Development Months`, MEASURE(`Paid Age-to-Age Factor`) AS paid_ata
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development
+    GROUP BY ALL ORDER BY `Accident Year`, `Development Months`
+  tags: [type:breakdown, view:mv_mkgs_insurance_claim_development, measure:Paid Age-to-Age Factor, dimension:Accident Year, dimension:Development Months, persona:reserving_actuary]
+- id: a-002
+  question: "How has cumulative gross incurred on the 2024 accident year developed quarter by quarter?"
+  expected_sql: |
+    SELECT `Valuation Date`, MEASURE(`Incurred to Date`) AS incurred_to_date
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development
+    WHERE `Accident Year` = 2024
+    GROUP BY ALL ORDER BY `Valuation Date`
+  tags: [type:time, view:mv_mkgs_insurance_claim_development, measure:Incurred to Date, dimension:Valuation Date, dimension:Accident Year, kpi:reserve_development]
+- id: a-003
+  question: "What are our carried reserves, case plus IBNR, as of the latest valuation across the whole book?"
+  expected_sql: |
+    SELECT MEASURE(`Held Reserves (Latest Valuation)`) AS held_reserves
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development
+  tags: [type:simple, view:mv_mkgs_insurance_claim_development, measure:Held Reserves (Latest Valuation), kpi:reserve_adequacy]
+- id: a-004
+  question: "How much prior year development (PYD) did we see on known claims during calendar 2026, split by line?"
+  expected_sql: |
+    SELECT `Line of Business`, MEASURE(`Incurred Development`) AS incurred_development
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development
+    WHERE `Valuation Year` = 2026
+    GROUP BY ALL ORDER BY `Line of Business`
+  tags: [type:synonym, view:mv_mkgs_insurance_claim_development, measure:Incurred Development, dimension:Valuation Year, dimension:Line of Business, kpi:reserve_development]
+- id: a-005
+  question: "Break down case reserves, IBNR and cumulative paid by underwriting year at the September 30, 2026 valuation"
+  expected_sql: |
+    SELECT `Underwriting Year`, MEASURE(`Case Reserve`) AS case_reserve, MEASURE(`IBNR Held`) AS ibnr_held,
+      MEASURE(`Paid to Date`) AS paid_to_date
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development
+    WHERE `Valuation Date` = DATE'2026-09-30'
+    GROUP BY ALL ORDER BY `Underwriting Year`
+  tags: [type:breakdown, view:mv_mkgs_insurance_claim_development, measure:Case Reserve, measure:IBNR Held, measure:Paid to Date, dimension:Underwriting Year, dimension:Valuation Date]
+- id: a-006
+  question: "For Hull claims, what were the reinsurance recoverables and net incurred at each 2025 valuation date?"
+  expected_sql: |
+    SELECT `Valuation Date`, MEASURE(`Reinsurance Recoverable to Date`) AS ri_recoverable,
+      MEASURE(`Net Incurred to Date`) AS net_incurred
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development
+    WHERE `Sub Line` = 'Hull' AND `Valuation Year` = 2025
+    GROUP BY ALL ORDER BY `Valuation Date`
+  tags: [type:filter, view:mv_mkgs_insurance_claim_development, measure:Reinsurance Recoverable to Date, measure:Net Incurred to Date, dimension:Sub Line, dimension:Valuation Year, dimension:Valuation Date, persona:outwards_reinsurance]
+- id: a-007
+  question: "What share of incurred had been paid at each development age for accident year 2023?"
+  expected_sql: |
+    SELECT `Development Months`, MEASURE(`Paid to Incurred Ratio`) AS paid_to_incurred
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development
+    WHERE `Accident Year` = 2023
+    GROUP BY ALL ORDER BY `Development Months`
+  tags: [type:ratio, view:mv_mkgs_insurance_claim_development, measure:Paid to Incurred Ratio, dimension:Development Months, dimension:Accident Year]
+- id: a-008
+  question: "What is the incurred development factor into the 3-month age, across all accident years?"
+  expected_answer: "No factor: 3 months is the first development age, so no claim has a prior valuation and the factor is null."
+  expected_sql: |
+    SELECT MEASURE(`Incurred Age-to-Age Factor`) AS incurred_ata
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development
+    WHERE `Development Months` = 3
+  tags: [type:edge, view:mv_mkgs_insurance_claim_development, measure:Incurred Age-to-Age Factor, dimension:Development Months]
+- id: a-009
+  question: "How many claims were open, closed or reopened at the year-end 2025 valuation?"
+  expected_sql: |
+    SELECT `Claim Status at Valuation`, MEASURE(`Claim Count`) AS claims
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development
+    WHERE `Valuation Date` = DATE'2025-12-31'
+    GROUP BY ALL ORDER BY `Claim Status at Valuation`
+  tags: [type:breakdown, view:mv_mkgs_insurance_claim_development, measure:Claim Count, dimension:Claim Status at Valuation, dimension:Valuation Date]
+- id: a-010
+  question: "In the development data, how many catastrophic weather damage claims does each writing entity have?"
+  expected_sql: |
+    SELECT `Writing Entity`, MEASURE(`Claim Count`) AS claims
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development
+    WHERE `Loss Type` = 'Weather Damage' AND `Severity Band` = 'Catastrophic'
+    GROUP BY ALL ORDER BY `Writing Entity`
+  tags: [type:filter, view:mv_mkgs_insurance_claim_development, measure:Claim Count, dimension:Writing Entity, dimension:Loss Type, dimension:Severity Band]
+- id: a-011
+  question: "What is the latest gross incurred on claim CLM-002851 according to the development data?"
+  expected_sql: |
+    SELECT MEASURE(`Incurred (Latest Valuation)`) AS incurred_latest
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development
+    WHERE `Claim ID` = 'CLM-002851'
+  tags: [type:simple, view:mv_mkgs_insurance_claim_development, measure:Incurred (Latest Valuation), dimension:Claim ID]
+- id: a-012
+  question: "Looking only at each claim's most recent valuation row, how many claims are there and what is their cumulative incurred?"
+  expected_sql: |
+    SELECT MEASURE(`Claim Count`) AS claims, MEASURE(`Incurred to Date`) AS incurred_to_date
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development
+    WHERE `Is Latest Valuation` = true
+  tags: [type:edge, view:mv_mkgs_insurance_claim_development, measure:Claim Count, measure:Incurred to Date, dimension:Is Latest Valuation]
+- id: a-013
+  question: "For accident year 2025 Construction claims, compare incurred on known claims with the same claims' incurred at the prior valuation, by development age"
+  expected_sql: |
+    SELECT `Development Months`, MEASURE(`Incurred on Known Claims`) AS incurred_known,
+      MEASURE(`Incurred at Prior Valuation`) AS incurred_prior
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development
+    WHERE `Accident Year` = 2025 AND `Line of Business` = 'Construction'
+    GROUP BY ALL ORDER BY `Development Months`
+  tags: [type:filter, view:mv_mkgs_insurance_claim_development, measure:Incurred on Known Claims, measure:Incurred at Prior Valuation, dimension:Development Months, dimension:Accident Year, dimension:Line of Business]
+- id: a-014
+  question: "For policy POL-000085, show paid on known claims against their paid at the previous valuation for each valuation date"
+  expected_sql: |
+    SELECT `Valuation Date`, MEASURE(`Paid on Known Claims`) AS paid_known,
+      MEASURE(`Paid at Prior Valuation`) AS paid_prior
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development
+    WHERE `Policy ID` = 'POL-000085'
+    GROUP BY ALL ORDER BY `Valuation Date`
+  tags: [type:filter, view:mv_mkgs_insurance_claim_development, measure:Paid on Known Claims, measure:Paid at Prior Valuation, dimension:Policy ID, dimension:Valuation Date]
+- id: a-015
+  question: "Quarter by quarter in 2026, how much did incurred move on underwriting year 2024 Aviation claims?"
+  expected_sql: |
+    SELECT `Valuation Date`, MEASURE(`Incurred Development`) AS incurred_development
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development
+    WHERE `Underwriting Year` = 2024 AND `Line of Business` = 'Aviation' AND `Valuation Year` = 2026
+    GROUP BY ALL ORDER BY `Valuation Date`
+  tags: [type:time, view:mv_mkgs_insurance_claim_development, measure:Incurred Development, dimension:Valuation Date, dimension:Underwriting Year, dimension:Line of Business, dimension:Valuation Year]
+- id: a-016
+  question: "What is the LDF for accident year 2024 from 12 to 15 months?"
+  expected_sql: |
+    SELECT MEASURE(`Incurred Age-to-Age Factor`) AS incurred_ata
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development
+    WHERE `Accident Year` = 2024 AND `Development Months` = 15
+  tags: [type:synonym, view:mv_mkgs_insurance_claim_development, measure:Incurred Age-to-Age Factor, dimension:Accident Year, dimension:Development Months]
+- id: a-051
+  question: "How much has been paid on accident year 2024 claims as of the most recent valuation?"
+  expected_sql: |
+    SELECT MEASURE(`Paid (Latest Valuation)`) AS paid_latest
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development
+    WHERE `Accident Year` = 2024
+  tags: [type:filter, view:mv_mkgs_insurance_claim_development, measure:Paid (Latest Valuation), dimension:Accident Year]
+
+# ---------------------------------------------------------------- mv_mkgs_insurance_claims
+- id: a-017
+  question: "How many claims have been reported against our book in total?"
+  expected_sql: |
+    SELECT MEASURE(`Claim Count`) AS claims
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims
+  tags: [type:simple, view:mv_mkgs_insurance_claims, measure:Claim Count]
+- id: a-018
+  question: "Give me open, reopened and closed claim counts for each line of business"
+  expected_sql: |
+    SELECT `Line of Business`, MEASURE(`Open Claim Count`) AS open_claims,
+      MEASURE(`Reopened Claim Count`) AS reopened_claims, MEASURE(`Closed Claim Count`) AS closed_claims
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims
+    GROUP BY ALL ORDER BY `Line of Business`
+  tags: [type:breakdown, view:mv_mkgs_insurance_claims, measure:Open Claim Count, measure:Reopened Claim Count, measure:Closed Claim Count, dimension:Line of Business, kpi:claim_status]
+- id: a-019
+  question: "How many claims are still outstanding with each loss adjuster firm?"
+  expected_sql: |
+    SELECT `Adjuster`, MEASURE(`Outstanding Claim Count`) AS outstanding_claims
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims
+    GROUP BY ALL ORDER BY outstanding_claims DESC
+  tags: [type:synonym, view:mv_mkgs_insurance_claims, measure:Outstanding Claim Count, dimension:Adjuster, persona:claims_manager]
+- id: a-020
+  question: "Show gross incurred, paid and case reserves by accident year"
+  expected_sql: |
+    SELECT `Accident Year`, MEASURE(`Incurred Losses`) AS incurred, MEASURE(`Paid Losses`) AS paid,
+      MEASURE(`Case Reserves`) AS case_reserves
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims
+    GROUP BY ALL ORDER BY `Accident Year`
+  tags: [type:breakdown, view:mv_mkgs_insurance_claims, measure:Incurred Losses, measure:Paid Losses, measure:Case Reserves, dimension:Accident Year]
+- id: a-021
+  question: "What IBNR and total reserves are we holding on open Construction claims, by class?"
+  expected_sql: |
+    SELECT `Sub Line`, MEASURE(`IBNR`) AS ibnr, MEASURE(`Total Reserves`) AS total_reserves
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims
+    WHERE `Line of Business` = 'Construction' AND `Claim Status` = 'Open'
+    GROUP BY ALL ORDER BY `Sub Line`
+  tags: [type:filter, view:mv_mkgs_insurance_claims, measure:IBNR, measure:Total Reserves, dimension:Sub Line, dimension:Line of Business, dimension:Claim Status, persona:reserving_actuary]
+- id: a-022
+  question: "What percentage of gross incurred do we recover from reinsurers for each writing entity?"
+  expected_sql: |
+    SELECT `Writing Entity`, MEASURE(`Recovery Ratio`) AS recovery_ratio
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims
+    GROUP BY ALL ORDER BY `Writing Entity`
+  tags: [type:ratio, view:mv_mkgs_insurance_claims, measure:Recovery Ratio, dimension:Writing Entity, persona:outwards_reinsurance]
+- id: a-023
+  question: "For Aviation, what is the paid to incurred ratio by year of account?"
+  expected_sql: |
+    SELECT `Underwriting Year`, MEASURE(`Paid to Incurred Ratio`) AS paid_to_incurred
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims
+    WHERE `Line of Business` = 'Aviation'
+    GROUP BY ALL ORDER BY `Underwriting Year`
+  tags: [type:ratio, view:mv_mkgs_insurance_claims, measure:Paid to Incurred Ratio, dimension:Underwriting Year, dimension:Line of Business]
+- id: a-024
+  question: "What is the average claim size in each severity band?"
+  expected_sql: |
+    SELECT `Severity Band`, MEASURE(`Average Claim Severity`) AS avg_claim_severity
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims
+    GROUP BY ALL ORDER BY avg_claim_severity DESC
+  tags: [type:breakdown, view:mv_mkgs_insurance_claims, measure:Average Claim Severity, dimension:Severity Band, kpi:claim_severity]
+- id: a-025
+  question: "How many claims were notified to us each month in 2026?"
+  expected_sql: |
+    SELECT `Notification Month`, MEASURE(`Claim Count`) AS claims
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims
+    WHERE `Notification Date` >= DATE'2026-01-01' AND `Notification Date` < DATE'2027-01-01'
+    GROUP BY ALL ORDER BY `Notification Month`
+  tags: [type:time, view:mv_mkgs_insurance_claims, measure:Claim Count, dimension:Notification Month, dimension:Notification Date]
+- id: a-026
+  question: "Monthly trend of gross incurred by month of loss for Marine losses that happened in 2025"
+  expected_sql: |
+    SELECT `Loss Month`, MEASURE(`Incurred Losses`) AS incurred
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims
+    WHERE `Line of Business` = 'Marine' AND `Loss Date` >= DATE'2025-01-01' AND `Loss Date` < DATE'2026-01-01'
+    GROUP BY ALL ORDER BY `Loss Month`
+  tags: [type:time, view:mv_mkgs_insurance_claims, measure:Incurred Losses, dimension:Loss Month, dimension:Loss Date, dimension:Line of Business]
+- id: a-027
+  question: "What is the average reporting lag in days for each line?"
+  expected_sql: |
+    SELECT `Line of Business`, MEASURE(`Average Notification Lag Days`) AS avg_lag_days
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims
+    GROUP BY ALL ORDER BY `Line of Business`
+  tags: [type:synonym, view:mv_mkgs_insurance_claims, measure:Average Notification Lag Days, dimension:Line of Business]
+- id: a-028
+  question: "For business placed through Marsh McLennan, show net incurred and reinsurance recoverables by underwriter"
+  expected_sql: |
+    SELECT `Underwriter`, MEASURE(`Net Incurred Losses`) AS net_incurred,
+      MEASURE(`Reinsurance Recoverable`) AS ri_recoverable
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims
+    WHERE `Broker` = 'Marsh McLennan'
+    GROUP BY ALL ORDER BY `Underwriter`
+  tags: [type:filter, view:mv_mkgs_insurance_claims, measure:Net Incurred Losses, measure:Reinsurance Recoverable, dimension:Underwriter, dimension:Broker]
+- id: a-029
+  question: "Ultimate incurred, including IBNR, by country of risk"
+  expected_sql: |
+    SELECT `Country of Risk`, MEASURE(`Incurred Including IBNR`) AS incurred_incl_ibnr
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims
+    GROUP BY ALL ORDER BY incurred_incl_ibnr DESC
+  tags: [type:breakdown, view:mv_mkgs_insurance_claims, measure:Incurred Including IBNR, dimension:Country of Risk]
+- id: a-030
+  question: "Which 5 insureds have the largest gross incurred on piracy claims?"
+  expected_sql: |
+    SELECT `Insured Name`, MEASURE(`Incurred Losses`) AS incurred
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims
+    WHERE `Loss Type` = 'Piracy'
+    GROUP BY ALL ORDER BY incurred DESC LIMIT 5
+  tags: [type:filter, view:mv_mkgs_insurance_claims, measure:Incurred Losses, dimension:Insured Name, dimension:Loss Type]
+- id: a-031
+  question: "What is the current status of claim CLM-002734 and how much has been paid on it?"
+  expected_sql: |
+    SELECT `Claim ID`, `Claim Status`, MEASURE(`Paid Losses`) AS paid
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims
+    WHERE `Claim ID` = 'CLM-002734'
+    GROUP BY ALL
+  tags: [type:simple, view:mv_mkgs_insurance_claims, measure:Paid Losses, dimension:Claim ID, dimension:Claim Status]
+- id: a-032
+  question: "How many claims and how much gross incurred sit on policy POL-001887?"
+  expected_sql: |
+    SELECT MEASURE(`Claim Count`) AS claims, MEASURE(`Incurred Losses`) AS incurred
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims
+    WHERE `Policy ID` = 'POL-001887'
+  tags: [type:filter, view:mv_mkgs_insurance_claims, measure:Claim Count, measure:Incurred Losses, dimension:Policy ID]
+- id: a-033
+  question: "How many claims are open right now if reopened claims count as open too?"
+  expected_sql: |
+    SELECT MEASURE(`Outstanding Claim Count`) AS outstanding_claims
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims
+  tags: [type:edge, view:mv_mkgs_insurance_claims, measure:Outstanding Claim Count, kpi:claim_status]
+- id: a-034
+  question: "How many reopened claims do we have from accident year 2026?"
+  expected_sql: |
+    SELECT MEASURE(`Reopened Claim Count`) AS reopened_claims
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims
+    WHERE `Accident Year` = 2026
+  tags: [type:filter, view:mv_mkgs_insurance_claims, measure:Reopened Claim Count, dimension:Accident Year]
+
+# ---------------------------------------------------------------- mv_mkgs_insurance_exposure
+- id: a-035
+  question: "What is the total insured value across all the assets we cover?"
+  expected_sql: |
+    SELECT MEASURE(`Total Sum Insured`) AS total_sum_insured
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure
+  tags: [type:synonym, view:mv_mkgs_insurance_exposure, measure:Total Sum Insured, kpi:sum_insured]
+- id: a-036
+  question: "Number of insured assets and their total sum insured by asset type"
+  expected_sql: |
+    SELECT `Asset Type`, MEASURE(`Exposure Count`) AS assets, MEASURE(`Total Sum Insured`) AS total_sum_insured
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure
+    GROUP BY ALL ORDER BY total_sum_insured DESC
+  tags: [type:breakdown, view:mv_mkgs_insurance_exposure, measure:Exposure Count, measure:Total Sum Insured, dimension:Asset Type]
+- id: a-037
+  question: "How many policies have at least one insured asset recorded, by line of business?"
+  expected_sql: |
+    SELECT `Line of Business`, MEASURE(`Insured Policy Count`) AS insured_policies
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure
+    GROUP BY ALL ORDER BY `Line of Business`
+  tags: [type:breakdown, view:mv_mkgs_insurance_exposure, measure:Insured Policy Count, dimension:Line of Business]
+- id: a-038
+  question: "Average sum insured per asset by territory, largest first"
+  expected_sql: |
+    SELECT `Territory`, MEASURE(`Average Sum Insured`) AS avg_sum_insured
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure
+    GROUP BY ALL ORDER BY avg_sum_insured DESC
+  tags: [type:breakdown, view:mv_mkgs_insurance_exposure, measure:Average Sum Insured, dimension:Territory]
+- id: a-039
+  question: "For DNV-classed assets, what are the total and average deductibles by class of business?"
+  expected_sql: |
+    SELECT `Sub Line`, MEASURE(`Total Deductible`) AS total_deductible, MEASURE(`Average Deductible`) AS avg_deductible
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure
+    WHERE `Classification Society` = 'DNV'
+    GROUP BY ALL ORDER BY `Sub Line`
+  tags: [type:filter, view:mv_mkgs_insurance_exposure, measure:Total Deductible, measure:Average Deductible, dimension:Sub Line, dimension:Classification Society]
+- id: a-040
+  question: "How does the average asset risk score compare across classification societies?"
+  expected_sql: |
+    SELECT `Classification Society`, MEASURE(`Average Risk Score`) AS avg_risk_score
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure
+    GROUP BY ALL ORDER BY avg_risk_score DESC
+  tags: [type:breakdown, view:mv_mkgs_insurance_exposure, measure:Average Risk Score, dimension:Classification Society]
+- id: a-041
+  question: "On active policies, what is the risk score weighted by sum insured for each writing entity?"
+  expected_sql: |
+    SELECT `Writing Entity`, MEASURE(`Sum Insured Weighted Risk Score`) AS weighted_risk_score
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure
+    WHERE `Policy Status` = 'Active'
+    GROUP BY ALL ORDER BY `Writing Entity`
+  tags: [type:ratio, view:mv_mkgs_insurance_exposure, measure:Sum Insured Weighted Risk Score, dimension:Writing Entity, dimension:Policy Status]
+- id: a-042
+  question: "How much sum insured did each broker bring us on 2025 year of account Aviation policies?"
+  expected_sql: |
+    SELECT `Broker`, MEASURE(`Total Sum Insured`) AS total_sum_insured
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure
+    WHERE `Underwriting Year` = 2025 AND `Line of Business` = 'Aviation'
+    GROUP BY ALL ORDER BY total_sum_insured DESC
+  tags: [type:filter, view:mv_mkgs_insurance_exposure, measure:Total Sum Insured, dimension:Broker, dimension:Underwriting Year, dimension:Line of Business]
+- id: a-043
+  question: "How has total sum insured moved from one underwriting year to the next?"
+  expected_sql: |
+    SELECT `Underwriting Year`, MEASURE(`Total Sum Insured`) AS total_sum_insured
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure
+    GROUP BY ALL ORDER BY `Underwriting Year`
+  tags: [type:time, view:mv_mkgs_insurance_exposure, measure:Total Sum Insured, dimension:Underwriting Year]
+- id: a-044
+  question: "Which underwriters carry the most sum insured on satellites?"
+  expected_sql: |
+    SELECT `Underwriter`, MEASURE(`Total Sum Insured`) AS total_sum_insured
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure
+    WHERE `Asset Type` = 'Satellite'
+    GROUP BY ALL ORDER BY total_sum_insured DESC
+  tags: [type:filter, view:mv_mkgs_insurance_exposure, measure:Total Sum Insured, dimension:Underwriter, dimension:Asset Type]
+- id: a-045
+  question: "What asset is exposure EXP-002662, and what are its sum insured and risk score?"
+  expected_sql: |
+    SELECT `Exposure ID`, `Asset Name`, MEASURE(`Total Sum Insured`) AS sum_insured,
+      MEASURE(`Average Risk Score`) AS risk_score
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure
+    WHERE `Exposure ID` = 'EXP-002662'
+    GROUP BY ALL
+  tags: [type:simple, view:mv_mkgs_insurance_exposure, measure:Total Sum Insured, measure:Average Risk Score, dimension:Exposure ID, dimension:Asset Name]
+- id: a-046
+  question: "What's the TSI by country of risk for our Marine business?"
+  expected_sql: |
+    SELECT `Country of Risk`, MEASURE(`Total Sum Insured`) AS total_sum_insured
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure
+    WHERE `Line of Business` = 'Marine'
+    GROUP BY ALL ORDER BY total_sum_insured DESC
+  tags: [type:synonym, view:mv_mkgs_insurance_exposure, measure:Total Sum Insured, dimension:Country of Risk, dimension:Line of Business]
+- id: a-047
+  question: "For Construction, how many insured assets are on active, expired and cancelled policies?"
+  expected_sql: |
+    SELECT `Policy Status`, MEASURE(`Exposure Count`) AS assets
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure
+    WHERE `Line of Business` = 'Construction'
+    GROUP BY ALL ORDER BY `Policy Status`
+  tags: [type:filter, view:mv_mkgs_insurance_exposure, measure:Exposure Count, dimension:Policy Status, dimension:Line of Business]
+- id: a-048
+  question: "How many assets and how much sum insured are on policy POL-000123?"
+  expected_sql: |
+    SELECT MEASURE(`Exposure Count`) AS assets, MEASURE(`Total Sum Insured`) AS total_sum_insured
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure
+    WHERE `Policy ID` = 'POL-000123'
+  tags: [type:filter, view:mv_mkgs_insurance_exposure, measure:Exposure Count, measure:Total Sum Insured, dimension:Policy ID]
+- id: a-049
+  question: "What is the total sum insured on policy POL-000006?"
+  expected_answer: "POL-000006 has no insured asset records: 0 assets and no sum insured (about 20% of policies carry no exposure rows)."
+  expected_sql: |
+    SELECT MEASURE(`Exposure Count`) AS assets, MEASURE(`Total Sum Insured`) AS total_sum_insured
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure
+    WHERE `Policy ID` = 'POL-000006'
+  tags: [type:edge, view:mv_mkgs_insurance_exposure, measure:Exposure Count, measure:Total Sum Insured, dimension:Policy ID]
+- id: a-050
+  question: "Average deductible for assets operating in low earth orbit"
+  expected_sql: |
+    SELECT MEASURE(`Average Deductible`) AS avg_deductible
+    FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure
+    WHERE `Territory` = 'LEO'
+  tags: [type:synonym, view:mv_mkgs_insurance_exposure, measure:Average Deductible, dimension:Territory]
