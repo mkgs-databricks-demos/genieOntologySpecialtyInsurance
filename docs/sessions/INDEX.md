@@ -2,6 +2,7 @@
 
 Reverse-chronological index of build-wave session summaries.
 
+* 2026-12-12 | owner | — | [Build 2 Reset and Run (six-table carrier book)](2026-12-12_build-2-reset.md) | interactive | build verdict pass
 * 2026-12-12 | wave 14 | session 18 | [Independent Report Simulation](2026-12-12_w14-18-report-simulation.md) | edit | pass
 * 2026-12-12 | wave 13 | session 17 | [Owner Acceptance Re-validation (Tuning Iteration 6 & Tuning Summary)](2026-12-12_w13-17-owner-acceptance-revalidation.md) | edit | pass
 * 2026-12-12 | wave 13 | session 17 | [Tuning Iteration 6 (Conditional) & Tuning Summary](2026-12-12_w13-17-tuning-iteration-06.md) | edit | fail
