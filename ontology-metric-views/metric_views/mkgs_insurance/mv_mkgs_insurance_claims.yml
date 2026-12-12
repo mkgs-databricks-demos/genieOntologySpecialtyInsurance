@@ -77,7 +77,7 @@ dimensions:
       - claim state
   - name: Loss Type
     expr: source.loss_type
-    comment: "Loss event category (e.g. Collision, Grounding, Weather Damage, Design Defect)"
+    comment: "Loss event category (cause of loss), e.g. Hull Damage, Cargo Loss, Collision, Grounding, Weather Damage, Design Defect. Use only when the cause of loss is asked; 'Hull claims' or 'Cargo claims' mean the class of business and filter Sub Line, not Loss Type"
     synonyms:
       - cause of loss
       - peril
@@ -102,7 +102,7 @@ dimensions:
       - LOB
   - name: Sub Line
     expr: policy.sub_line
-    comment: "Class of business within the line (from the claim's policy)"
+    comment: "Class of business of the claim's policy. Stored values - Marine: Hull, Cargo, P&I, Marine Liability, Offshore Energy; Aviation: Airlines, General Aviation, Aerospace Products, Airport Liability, Space; Construction: CAR/EAR, Delay in Start-Up, Environmental, Surety, Professional Indemnity. 'Hull claims', 'Cargo claims' etc. filter Sub Line (e.g. Sub Line = 'Hull')"
     synonyms:
       - class
       - class of business

@@ -19,3 +19,5 @@ The core profitability KPI for underwriters, class managers and leadership.
 Source tables: hls_fde_dev.specialty_insurance.claims, hls_fde_dev.specialty_insurance.policies
 
 sum(claims.incurred_amount) / sum(policies.earned_premium), joined on policy_id and aggregated to the same cohort before dividing (many claims per policy).
+
+Unit: the ratio is a 0-1 fraction (0.55 = 55%). This also holds when a question asks for losses, including incurred to date by valuation, "as a percentage of" earned premium: return the fraction, never multiply by 100.

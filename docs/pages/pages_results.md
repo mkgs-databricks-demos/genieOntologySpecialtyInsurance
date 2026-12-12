@@ -47,3 +47,13 @@
 | Sum Insured | created | `26904743-f259-491f-847f-8ba464db4c78` | DRAFT | mkgs_insurance / underwriting (proposed, not created) | none |
 | Underwriting Year | created | `6d1f8cb3-5644-41b3-9c9f-3f09497781ac` | DRAFT | mkgs_insurance / underwriting (proposed, not created) | none |
 | Writing Entity | created | `84833793-1490-43e4-b9ec-2849608c238e` | DRAFT | mkgs_insurance / underwriting (proposed, not created) | none |
+
+## Tuning iteration 3 (wave 10, session 14, 2026-12-12)
+
+`upsert_pages` on 3 terms with `domain_id` and `status=DRAFT`; a second dry run reports all 3 `unchanged`.
+
+| Term | Action | Page id | Status | Changed fields | Error |
+|---|---|---|---|---|---|
+| Gross Loss Ratio | updated | `8ef55eb1-c54d-4fd6-9579-21509739e4d7` | DRAFT | body (unit note) | none |
+| Net Loss Ratio | updated | `2181a9ba-88cd-4f18-92ae-8760d2699549` | DRAFT | body (unit note) | none |
+| Policies Incepted | created | `2bc0fe05-367e-47b2-8711-93996d57df7d` | DRAFT | new term | none |

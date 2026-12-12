@@ -67,5 +67,27 @@
       {"plan": "tuning_plan_02.md", "action": 3, "step": 1},
       {"plan": "tuning_plan_02.md", "action": 4, "step": 2}
     ]
+  },
+  {
+    "iteration": 3,
+    "label": "iteration_03",
+    "eval_run_id": "01f1f650af4211168343886cae4fe9ae",
+    "started_at": "2026-12-12T17:23:02+00:00",
+    "tuning": {
+      "n": 115,
+      "correct": 101,
+      "accuracy": 0.8782608695652174
+    },
+    "holdout": {
+      "n": 32,
+      "correct": 27,
+      "accuracy": 0.84375
+    },
+    "changes": [
+      {"plan": "tuning_plan_03.md", "action": 1, "step": 1},
+      {"plan": "tuning_plan_03.md", "action": 2, "step": 2},
+      {"plan": "tuning_plan_03.md", "action": 3, "step": 8},
+      {"plan": "tuning_plan_03.md", "action": 4, "step": 8}
+    ]
   }
 ]

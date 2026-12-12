@@ -90,6 +90,7 @@ dimensions:
     comment: "True on each claim's latest valuation row (the as-of date); these rows equal the claims table"
   - name: Loss Type
     expr: claim.loss_type
+    comment: "Loss event category (cause of loss), e.g. Hull Damage, Cargo Loss, Collision, Grounding, Weather Damage. Use only when the cause of loss is asked; 'Hull claims' or 'Cargo claims' mean the class of business and filter Sub Line, not Loss Type"
     synonyms:
       - cause of loss
       - peril
@@ -104,6 +105,7 @@ dimensions:
       - LOB
   - name: Sub Line
     expr: policy.sub_line
+    comment: "Class of business of the claim's policy. Stored values - Marine: Hull, Cargo, P&I, Marine Liability, Offshore Energy; Aviation: Airlines, General Aviation, Aerospace Products, Airport Liability, Space; Construction: CAR/EAR, Delay in Start-Up, Environmental, Surety, Professional Indemnity. 'Hull claims', 'Cargo claims' etc. filter Sub Line (e.g. Sub Line = 'Hull')"
     synonyms:
       - class
       - class of business
@@ -220,6 +222,8 @@ measures:
       - development factor
       - LDF
       - age to age factor
+      - incurred development factor
+      - incurred link ratio
     format:
       type: number
       decimal_places:
