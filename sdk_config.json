@@ -11,6 +11,20 @@
     "hls_fde_dev.specialty_insurance.renewals",
     "hls_fde_dev.specialty_insurance.exposures"
   ],
+  "warehouse_id": "a9d5661ba5d1d6b5",
   "max_metric_views_per_agent": 30,
-  "sdk_distribution": "wheel"
+  "sdk_distribution": "wheel",
+  "pages_domain_id": "a85c5b1d-d636-496f-86f4-df97cb929cf8",
+  "skills": {
+    "catalog": "hls_fde_dev",
+    "schema": "dev_matthew_giglia_ontology_sdk",
+    "ids": [
+      "ontology_domain_research",
+      "ontology_context_extraction",
+      "ontology_deep_eda",
+      "ontology_mv_synthesis",
+      "ontology_agent_curation",
+      "ontology_tuning"
+    ]
+  }
 }
