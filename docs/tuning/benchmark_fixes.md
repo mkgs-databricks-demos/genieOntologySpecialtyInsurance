@@ -35,6 +35,22 @@ Tags were updated to match each changed select (removed measures and dimensions)
 * `benchmark.assign_splits`: no existing split changed; b-049 -> tuning (116 tuning / 32 holdout). `splits.json` updated.
 * `ontology-genie-agents/agents/mkgs_insurance_agent.geniespace.json`: benchmarks regenerated with `benchmark.to_space_benchmarks`; the file equals `geniespace.space_to_json` of the regenerated document byte for byte; `validate_space`: 0 errors; 148 benchmark questions.
 
-## Next step (not done)
+## Deploy and new baseline (2026-12-13)
 
-Render and deploy the agent (`geniespace render --params docs/registration/resolved_target.json --check`, then `bundle deploy` of `ontology-genie-agents`) so the space's benchmarks match, then run one evaluation as the new baseline.
+* Rendered `.rendered/mkgs_insurance_agent.geniespace.json` (equals `render_space_text` of the source with `resolved_target.json`); the in-process `--check` resolved all 6 identifiers with 0 problems. `bundle deploy --target dev` of `ontology-genie-agents`: 1 changed (the space). The live space `01f1f6381e961c2486835bb8b1d9bda5` has 148 benchmarks with the new wording.
+* Evaluation `01f1f6f63a2e1bcb8b9502183bcb4399` (28 minutes, 148 results, 0 needs review): **tuning 106/116 = 91.4%, holdout 26/32 = 81.3%**. Iteration 6 on the old benchmark was 87.8% / 84.4%.
+* None of the 17 changed questions is in the holdout split, so the holdout set is identical to iteration 6; 27 -> 26 correct there is run-to-run variance, not an effect of these fixes.
+* Not written to `accuracy_history.json`: that file is the build-2 curve on the old benchmark, so mixing this baseline into it would not compare like for like.
+
+Of the 17 changed questions, 11 pass: a-008, a-045, b-017, b-034, b-045, b-048, b-049, x-014, x-029, x-031, x-047. Still failing, from Genie's SQL:
+
+| Id | What Genie did | Read |
+| --- | --- | --- |
+| a-049 | `COALESCE(MEASURE(...), 0)`: 0 instead of null | 0 is a fair answer for "no assets"; expectation could use `COALESCE(..., 0)` |
+| b-019 | Relabelled `Is Renewal Policy` as 'New Business' / 'Renewal Business' | Values match; label strictness |
+| b-028 | Ranked with `RANK()` and kept only rank 1, although the question says "markets" | Superlative read again ("the most") |
+| b-036 | Left out `Renewal ID`, so two renewals for one insured on one date merge (22 rows, not 23) | Genie's answer is genuinely incomplete; keep the expectation |
+| b-046 | Returned broker but not insured ("who sent them" = broker) | Missed defect: the expectation still adds `Insured Name` |
+| x-041 | Grouped by `Development Months` as well as underwriting year | Ambiguity in the age-to-age comment (same pattern as a-008 earlier) |
+
+Other tuning failures: a-022 and x-012 (both multiplied a ratio by 100, the same pattern as x-043), x-039 (values match per the plan-01 note; uses the per-policy claim count) and x-043. Holdout failures: a-021, b-021, b-047, x-026, x-034, x-044.
