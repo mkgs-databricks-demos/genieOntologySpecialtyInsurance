@@ -22,6 +22,7 @@ joins:
 dimensions:
   - name: Renewal ID
     expr: source.renewal_id
+    comment: "One row per renewal. Include Renewal ID when listing individual renewals: one insured can have more than one renewal on the same date, so insured name and date alone merge them"
   - name: Policy ID
     expr: source.policy_id
     comment: "Expiring policy being renewed; shared key to the premium, claims, claim development, exposure and submissions views"

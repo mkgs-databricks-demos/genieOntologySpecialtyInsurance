@@ -19,5 +19,18 @@
     "label": "v2_iteration_01",
     "started_at": "2026-12-13T13:57:28+00:00",
     "tuning": {"accuracy": 0.9568965517241379, "correct": 111, "n": 116}
+  },
+  {
+    "changes": [
+      {"action": 1, "plan": "tuning_plan_02.md", "step": 1, "note": "Clarify year-only age-to-age grouping"},
+      {"action": 2, "plan": "tuning_plan_02.md", "step": 1, "note": "Preserve individual renewal grain using Renewal ID"},
+      {"action": 3, "plan": "tuning_plan_02.md", "step": 1, "note": "Boolean renewal flag labels and business synonyms"}
+    ],
+    "eval_run_id": "01f1f70be3d51d578e8b5dacd31530ea",
+    "holdout": {"accuracy": 0.78125, "correct": 25, "n": 32},
+    "iteration": 2,
+    "label": "v2_iteration_02",
+    "started_at": "2026-12-13T15:43:06+00:00",
+    "tuning": {"accuracy": 0.9655172413793104, "correct": 112, "n": 116}
   }
 ]

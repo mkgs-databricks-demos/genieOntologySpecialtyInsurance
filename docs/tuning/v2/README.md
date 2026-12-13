@@ -25,10 +25,13 @@ There is no `tuning_plan_01.md`: iteration 1 was applied directly from the owner
 | --- | --- | --- | --- | --- |
 | 0 (v2 baseline) | `01f1f6f63a2e1bcb8b9502183bcb4399` | 106/116 = 91.4% | 26/32 = 81.3% | benchmark v2 deployed |
 | 1 | `01f1f6fd21f41db18e6bb611654851ac` | 111/116 = 95.7% | 25/32 = 78.1% | b-046, a-049 expectations; ratio-as-fraction agent line |
+| 2 | `01f1f70be3d51d578e8b5dacd31530ea` | 112/116 = 96.6% | 25/32 = 78.1% | plan 02: three MV comment/synonym actions |
 
-`benchmark.asymptote` after iteration 1: reached=false (1 fix iteration; needs 3), holdout gap 3.1 pp.
+Iteration 2 completed: all three targeted questions now pass; a-049 and x-030 regressed. See `iterations/02.md`; `tuning_plan_03.md` is drafted, not applied. No benchmark changes this iteration.
 
-Holdout context: across the 9 evaluations of builds 2 and round 2, holdout has ranged 25-28 of 32 (78.1-87.5%) with the holdout questions unchanged, so a one-question move is within run-to-run variance.
+`benchmark.asymptote` after iteration 2: reached=false (2 fix iterations; needs 3), holdout gap 3.1 pp.
+
+Holdout context: across the first 9 evaluations (through round-2 iteration 1) of builds 2 and round 2, holdout has ranged 25-28 of 32 (78.1-87.5%) with the holdout questions unchanged, so a one-question move is within run-to-run variance.
 
 ## How to run an iteration
 

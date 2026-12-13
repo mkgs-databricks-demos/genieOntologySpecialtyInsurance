@@ -216,7 +216,7 @@ measures:
       abbreviation: compact
   - name: Incurred Age-to-Age Factor
     expr: MEASURE(`Incurred on Known Claims`) / NULLIF(MEASURE(`Incurred at Prior Valuation`), 0)
-    comment: "Incurred link ratio from the previous development age to this one on the same claims (group by Development Months; add Accident Year only when the question asks per accident year; 'across all accident years' is one pooled factor per age). The factor at Development Months = N is the development INTO age N (from the prior valuation to N), so 'the factor into the 3-month age' filters Development Months = 3, not the next age. A ratio, e.g. 1.05 = 5% upward development; not a percentage. Query this measure directly (MEASURE(`Incurred Age-to-Age Factor`)); it already returns NULL when there is no prior valuation, so do not recompute it from its component measures or filter them in WHERE"
+    comment: "Incurred link ratio from the previous development age to this one on the same claims (for a development pattern, group by Development Months; add Accident Year only when the question asks per accident year; 'across all accident years' is one pooled factor per age. When the question asks for one factor per underwriting year or accident year without naming a development age, group by that year alone: the measure pools all ages into one factor). The factor at Development Months = N is the development INTO age N (from the prior valuation to N), so 'the factor into the 3-month age' filters Development Months = 3, not the next age. A ratio, e.g. 1.05 = 5% upward development; not a percentage. Query this measure directly (MEASURE(`Incurred Age-to-Age Factor`)); it already returns NULL when there is no prior valuation, so do not recompute it from its component measures or filter them in WHERE"
     synonyms:
       - link ratio
       - development factor
@@ -245,7 +245,7 @@ measures:
       abbreviation: compact
   - name: Paid Age-to-Age Factor
     expr: MEASURE(`Paid on Known Claims`) / NULLIF(MEASURE(`Paid at Prior Valuation`), 0)
-    comment: "Paid link ratio from the previous development age to this one on the same claims. A ratio, not a percentage. Query this measure directly (MEASURE(`Paid Age-to-Age Factor`)); it already returns NULL when there is no prior valuation, so do not recompute it from its component measures or filter them in WHERE"
+    comment: "Paid link ratio from the previous development age to this one on the same claims. For a development pattern, group by Development Months; when the question asks for one factor per underwriting year or accident year without naming a development age, group by that year alone: the measure pools all ages into one factor. A ratio, not a percentage. Query this measure directly (MEASURE(`Paid Age-to-Age Factor`)); it already returns NULL when there is no prior valuation, so do not recompute it from its component measures or filter them in WHERE"
     synonyms:
       - paid link ratio
       - paid development factor

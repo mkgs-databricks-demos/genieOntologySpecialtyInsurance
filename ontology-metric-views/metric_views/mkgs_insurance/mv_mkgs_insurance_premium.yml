@@ -72,10 +72,12 @@ dimensions:
       - policy state
   - name: Is Renewal Policy
     expr: source.renewal_flag
-    comment: "True when the policy renewed a prior policy (new vs renewal business). Does not reconcile one-for-one with Bound renewals in the renewals view. 'New policies incepted' means all policies by inception date; filter on this flag only when the question contrasts new and renewal business"
+    comment: "True when the policy renewed a prior policy (new vs renewal business). Does not reconcile one-for-one with Bound renewals in the renewals view. 'New policies incepted' means all policies by inception date; filter on this flag only when the question contrasts new and renewal business. Group by this flag as it is (true = renewal business, false = new business); do not relabel it with CASE"
     synonyms:
       - renewal flag
       - new or renewal
+      - new business
+      - renewal business
   - name: Line of Business
     expr: source.line_of_business
     comment: "Marine, Aviation or Construction"
