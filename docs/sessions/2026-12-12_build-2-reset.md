@@ -57,6 +57,40 @@ The start-here work (PR #2, main `12d0fe1`) replaced the four-table broker data 
 * ~~Delete the scratch schema `hls_fde_dev.specialty_insurance_start_here`~~ Done 2026-12-13 (`DROP SCHEMA ... CASCADE`, owner confirmed).
 * Tidy the stale metric-view materialization tables in `dev_matthew_giglia_specialty_insurance` left by repeated registrations (8 `__materialization_*` tables vs 2 active materialized views).
 
+### More SDK follow-ups (added 2026-12-13)
+
+Priority: 1, 5 and 11 first (each cost a failed run or capped accuracy).
+
+Scaffold and init:
+
+1. **Commit the scaffold.** Init should commit what it writes to the build branch (or print that the owner must, with the file list). Wave 0 does not commit it, and its gate failed on 31 stray files (run `365602893036369`).
+2. **Valid genie-agents bundle before curation.** The scaffolded `ontology-genie-agents` fails `bundle validate --strict` until wave 4: `resources/genie_agents.yml` points at `../.rendered/ontology_agent.geniespace.json`, which doesn't exist yet, and the curated key ends up `mkgs_insurance_agent`. Ship a renderable placeholder agent, or add the resource at curation.
+3. **False `git_folder` prereq.** Init reports "not inside a Git folder" for a Git folder (init run `836816825183521`; also seen in build 1).
+4. **One wheel path.** Init was passed `sdk_wheels/releases/0.1.2/...whl` but the prereq check read `sdk_wheels/.internal/...whl`.
+
+Metric view synthesis and registration:
+
+5. **Test measures under grouping before registering.** Synthesis produced FILTER/window measures (`Incurred (Latest Valuation)`, `Held Reserves (Latest Valuation)`, the age-to-age factors) that fail with `SCALAR_SUBQUERY_TOO_MANY_ROWS` when grouped (sessions 10a, 10c, 12). The smoke or cardinality test should query every measure grouped by a few dimensions.
+6. **Detect percentage-scale columns.** The renewal rate change is stored as a percentage but came back as a fraction (report simulation R3-T07). Synthesis should detect each source column's scale and set `format` and the comment to match.
+7. **Clean up replaced materializations.** Each re-registration leaves stale `__materialization_*` tables (8 vs 2 live materialized views); registration should drop the ones it supersedes.
+
+Pages, domain and agent:
+
+8. **Pages renderer names the views.** The Data usage section of each page should name the registered `mv_*` views (session 07 request). This is the SDK side of the Pages item above.
+9. **Render the domain description.** Generate it from `sdk_config.json` plus the registered views and space, preserving protected lines such as `# DO NOT DELETE BEFORE ...`. It was rewritten by hand after build 2.
+10. **`geniespace render --check` auth on serverless.** As a CLI subprocess it failed on runtime auth (`parent_header`); it only worked run in-process with `WorkspaceClient()` (session 09).
+
+Benchmarks and tuning:
+
+11. **Validate the benchmark before freezing it.** 13 benchmark defects were found only after the baseline froze the set, capping measured tuning accuracy at about 102/115 = 88.7% (sessions 11-17). Run each question's expected SQL and flag ambiguous or wrong expectations before the baseline.
+12. **Make the asymptote rule ceiling-aware.** Iteration 6 was one question under the defect ceiling, yet "each of the last 2 deltas < 1 pp" still failed and forced an owner decision. Option: also stop when tuning accuracy is within one question of the ceiling.
+
+### Build-waves follow-ups (added 2026-12-13)
+
+* **Stale job default branch.** The build job's `branch` default stays on the old branch until the instance is redeployed, so every run and repair had to override it. Setup could warn when the job default and the manifest `branch` disagree.
+* **README wording for partial runs.** Earlier waves in an `only` run show as `DISABLED`, not "skipped" as the README says (run `595807899247337`).
+* **Repos status vs init-written files.** The Repos status API (`runGit status`) doesn't see files the init job wrote; only the Git CLI does. Worth a note for anyone using `runGit` to check status.
+
 ## Files modified (by this session)
 
 * `sdk_config.json`, `docs/plans/waves.json`, `docs/plans/INDEX.md`, `PROJECT_MEMORY.md` (scaffold fixes)
