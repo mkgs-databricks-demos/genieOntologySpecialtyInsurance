@@ -2,6 +2,7 @@
 
 Reverse-chronological index of build-wave session summaries.
 
+* 2026-12-13 | owner | — | [Benchmark v2 Tuning Iteration 3](2026-12-13_v2-tuning-iteration-03.md) | interactive | completed: tuning 98.3%, holdout 81.3%
 * 2026-12-13 | owner | — | [Benchmark v2 Tuning Iteration 2](2026-12-13_v2-tuning-iteration-02.md) | interactive | completed: tuning 96.6%, holdout 78.1%
 
 * 2026-12-12 | owner | — | [Build 2 Reset and Run (six-table carrier book)](2026-12-12_build-2-reset.md) | interactive | build verdict pass

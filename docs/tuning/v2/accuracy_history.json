@@ -32,5 +32,17 @@
     "label": "v2_iteration_02",
     "started_at": "2026-12-13T15:43:06+00:00",
     "tuning": {"accuracy": 0.9655172413793104, "correct": 112, "n": 116}
+  },
+  {
+    "changes": [
+      {"action": 1, "plan": "tuning_plan_03.md", "step": 1, "note": "Scope renewal-flag labels: boolean alone, New/Renewal when compared with Submission Type"},
+      {"action": 2, "plan": "tuning_plan_03.md", "step": 1, "note": "Scalar COALESCE total for one filtered policy (Total Sum Insured)"}
+    ],
+    "eval_run_id": "01f1f73287cc1ef0932be494807c096f",
+    "holdout": {"accuracy": 0.8125, "correct": 26, "n": 32},
+    "iteration": 3,
+    "label": "v2_iteration_03",
+    "started_at": "2026-12-13T20:19:42+00:00",
+    "tuning": {"accuracy": 0.9827586206896551, "correct": 114, "n": 116}
   }
 ]

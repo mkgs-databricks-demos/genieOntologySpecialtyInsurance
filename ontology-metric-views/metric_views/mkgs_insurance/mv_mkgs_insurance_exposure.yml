@@ -90,7 +90,7 @@ measures:
     comment: "Distinct policies with at least one exposure row"
   - name: Total Sum Insured
     expr: SUM(source.sum_insured)
-    comment: "Total sum insured of the assets, USD"
+    comment: "Total sum insured of the assets, USD. When asked for a single total for one filtered policy, return one scalar total without grouping by Policy ID. If no exposure rows match, return COALESCE(MEASURE(`Total Sum Insured`), 0). Do not apply this rule to a request for a list or breakdown of policies"
     synonyms:
       - TSI
       - sum insured
