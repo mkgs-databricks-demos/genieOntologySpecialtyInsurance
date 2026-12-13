@@ -50,10 +50,12 @@ The start-here work (PR #2, main `12d0fe1`) replaced the four-table broker data 
 
 * Review the 13 benchmark_defect questions (see `docs/tuning/tuning_summary.md`).
 * Fix `SCALAR_SUBQUERY_TOO_MANY_ROWS` on the latest-valuation and age-to-age measures; report simulation R4-T04 also missed the 12-to-24 month factor.
+* SDK: tag on register. The registration step (`register_metric_views` / `register_single_mv`) should apply the domain governed tag to each metric view, and agent deployment should tag the Genie space, so rebuilds don't drop domain membership. After build 2 the tags were applied by hand (2026-12-13) using existing values, matched to each view's source table: premium -> `specialty_policies`, submissions -> `specialty_submissions`, claims -> `specialty_claims`, claim_development -> `specialty_claim_valuations`, renewals -> `specialty_renewals`, exposure -> `specialty_exposures`, Genie space -> `specialty_agent`. Suggested shape: an optional `domain_tag` block in `sdk_config.json` (key plus a view-to-value map, or a default that derives `<line>_<source table>` from each view's primary source), applied with `ALTER VIEW ... SET TAGS` after each `CREATE OR REPLACE` and with the workspace entity-tag-assignments API (`geniespaces`) after deploy. Values must already be allowed by the tag policy; report, don't create, missing values. Also check whether `CREATE OR REPLACE` keeps existing tags.
 * SDK: `run_eval(..., questions=...)` leaves `Result.split = None`; init `force` drops `pages_domain_id` and `skills`; the scaffold renders the wrong branch name; plan 02 and the domain-research skill disagree on two file names.
 * Pages: name the `mv_mkgs_insurance_*` views in each page's Data usage section; decide on subdomains.
-* Domain `mkgs_insurance`: rewrite the description (it still describes build 1; keep the last line `# DO NOT DELETE BEFORE 2027-01-31.`).
-* Delete the scratch schema `hls_fde_dev.specialty_insurance_start_here`.
+* ~~Domain `mkgs_insurance`: rewrite the description~~ Done 2026-12-13: describes the build-2 carrier book, six views, new space and results; last line `# DO NOT DELETE BEFORE 2027-01-31.` kept.
+* ~~Delete the scratch schema `hls_fde_dev.specialty_insurance_start_here`~~ Done 2026-12-13 (`DROP SCHEMA ... CASCADE`, owner confirmed).
+* Tidy the stale metric-view materialization tables in `dev_matthew_giglia_specialty_insurance` left by repeated registrations (8 `__materialization_*` tables vs 2 active materialized views).
 
 ## Files modified (by this session)
 
