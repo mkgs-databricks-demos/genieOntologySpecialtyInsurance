@@ -1,0 +1,23 @@
+[
+  {
+    "changes": [],
+    "eval_run_id": "01f1f6f63a2e1bcb8b9502183bcb4399",
+    "holdout": {"accuracy": 0.8125, "correct": 26, "n": 32},
+    "iteration": 0,
+    "label": "v2_baseline",
+    "started_at": "2026-12-13T13:08:02+00:00",
+    "tuning": {"accuracy": 0.9137931034482759, "correct": 106, "n": 116}
+  },
+  {
+    "changes": [
+      {"action": 1, "plan": "../benchmark_fixes.md", "step": "benchmark", "note": "b-046 and a-049 expectations corrected"},
+      {"action": 2, "plan": "../benchmark_fixes.md", "step": 9, "note": "ratio-as-fraction text instruction (owner request)"}
+    ],
+    "eval_run_id": "01f1f6fd21f41db18e6bb611654851ac",
+    "holdout": {"accuracy": 0.78125, "correct": 25, "n": 32},
+    "iteration": 1,
+    "label": "v2_iteration_01",
+    "started_at": "2026-12-13T13:57:28+00:00",
+    "tuning": {"accuracy": 0.9568965517241379, "correct": 111, "n": 116}
+  }
+]
