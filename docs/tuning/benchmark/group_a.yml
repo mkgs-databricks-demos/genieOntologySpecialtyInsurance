@@ -381,9 +381,9 @@
   tags: [type:filter, view:mv_mkgs_insurance_exposure, measure:Exposure Count, measure:Total Sum Insured, dimension:Policy ID]
 - id: a-049
   question: "What is the total sum insured on policy POL-000006?"
-  expected_answer: "POL-000006 has no insured asset records, so its total sum insured is null (about 20% of policies carry no exposure rows)."
+  expected_answer: "POL-000006 has no insured asset records, so its total sum insured is 0 (about 20% of policies carry no exposure rows)."
   expected_sql: |
-    SELECT MEASURE(`Total Sum Insured`) AS total_sum_insured
+    SELECT COALESCE(MEASURE(`Total Sum Insured`), 0) AS total_sum_insured
     FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure
     WHERE `Policy ID` = 'POL-000006'
   tags: [type:edge, view:mv_mkgs_insurance_exposure, measure:Total Sum Insured, dimension:Policy ID]

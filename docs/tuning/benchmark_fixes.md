@@ -54,3 +54,20 @@ Of the 17 changed questions, 11 pass: a-008, a-045, b-017, b-034, b-045, b-048, 
 | x-041 | Grouped by `Development Months` as well as underwriting year | Ambiguity in the age-to-age comment (same pattern as a-008 earlier) |
 
 Other tuning failures: a-022 and x-012 (both multiplied a ratio by 100, the same pattern as x-043), x-039 (values match per the plan-01 note; uses the per-policy claim count) and x-043. Holdout failures: a-021, b-021, b-047, x-026, x-034, x-044.
+
+## Iteration 1 on the fixed benchmark (2026-12-13)
+
+Changes (owner request):
+
+1. b-046: dropped `Insured Name` from the expected SQL and tags ("who sent them" = the broker). The new expectation returns the same 10 submissions as Genie's SQL from the baseline run.
+2. a-049: expected SQL wraps the measure in `COALESCE(..., 0)`; expected_answer now says 0. Genie's baseline SQL already returned 0.00.
+3. Agent: a second line in the single `text_instructions` entry of `ontology-genie-agents/agents/mkgs_insurance_agent.geniespace.json`: "Return ratios, rates and shares (loss ratios, recovery ratios, retention and hit rates, one amount as a share or percentage of another) as 0-1 fractions, the way the metric view measures store them (0.55 = 55%). Do not multiply by 100, even when the question says "percentage" or "%"." This is broader than the cross-view line plan 04 added and plan 06 reverted.
+
+The agent was re-rendered (source and `.rendered/` match `render_space_text`; `--check` 6 identifiers, 0 problems; `validate_space` 0 errors) and deployed with `bundle deploy --target dev` (1 changed). The live space has both instruction lines and 148 benchmarks. Coverage: 0 problems.
+
+Evaluation `01f1f6fd21f41db18e6bb611654851ac` (28 minutes, 148 results): **tuning 111/116 = 95.7% (+4.3 pp), holdout 25/32 = 78.1% (-1 question)**.
+
+* Now passing: a-022, x-012 and x-043 (all three had multiplied a ratio by 100), a-049, b-046, b-028 and holdout x-034.
+* Now failing: holdout a-015 and b-031, tuning x-035. None multiplies by 100. a-015 labels quarters by their start date instead of the valuation date (same values). b-031 adds a quoted-to-expiring ratio (1.048) next to the expected premium change (0.048). x-035 returned grand totals per view instead of one row per line, the same miss as iteration 6.
+* Remaining tuning failures (5): b-019 (relabelled new/renewal), b-036 (drops `Renewal ID`, merging two renewals), x-035, x-039, x-041 (also groups by development age).
+* Remaining holdout failures (7): a-015, a-021 (same values, different row order), b-021 (answered from the renewals view: 42 renewals due, not 59 policies expiring), b-031, b-047 (kept only the top client), x-026 and x-044. x-026 and x-044 look like the expected-adds-columns defect that x-041 had before this fix (bound submission count; paid on known claims and paid at prior valuation). They were not changed because editing holdout questions changes the holdout set.
