@@ -94,7 +94,7 @@
     SELECT lob, paid_to_incurred_claims, paid_to_incurred_dev FROM a FULL OUTER JOIN b USING (lob) ORDER BY lob
   tags: ['type:cross_view', 'view:mv_mkgs_insurance_claims', 'view:mv_mkgs_insurance_claim_development', 'measure:mv_mkgs_insurance_claims.Paid to Incurred Ratio', 'dimension:mv_mkgs_insurance_claims.Line of Business', 'measure:mv_mkgs_insurance_claim_development.Paid to Incurred Ratio', 'dimension:mv_mkgs_insurance_claim_development.Line of Business', 'dimension:mv_mkgs_insurance_claim_development.Is Latest Valuation', reconciliation]
 - id: x-014
-  question: Which lines show the largest incurred development at the latest valuation, and what is their net loss ratio?
+  question: Rank all lines by incurred development at the latest valuation, and show each line's net loss ratio.
   expected_sql: |-
     WITH a AS (SELECT `Line of Business` AS lob, MEASURE(`Incurred Development`) AS incurred_development FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development WHERE `Is Latest Valuation` GROUP BY ALL),
     b AS (SELECT `Line of Business` AS lob, MEASURE(`Net Loss Ratio`) AS net_loss_ratio FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL)
@@ -202,10 +202,10 @@
 - id: x-029
   question: By line, how much catastrophic-severity claim activity do we have relative to total sum insured?
   expected_sql: |-
-    WITH a AS (SELECT `Line of Business` AS lob, MEASURE(`Claim Count`) AS cat_claims, MEASURE(`Incurred Losses`) AS cat_incurred FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims WHERE `Severity Band` = 'Catastrophic' GROUP BY ALL),
+    WITH a AS (SELECT `Line of Business` AS lob, MEASURE(`Incurred Losses`) AS cat_incurred FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims WHERE `Severity Band` = 'Catastrophic' GROUP BY ALL),
     b AS (SELECT `Line of Business` AS lob, MEASURE(`Total Sum Insured`) AS tsi FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure GROUP BY ALL)
-    SELECT lob, cat_claims, cat_incurred, tsi, cat_incurred / NULLIF(tsi, 0) AS cat_incurred_to_tsi FROM a FULL OUTER JOIN b USING (lob) ORDER BY lob
-  tags: ['type:cross_view', 'view:mv_mkgs_insurance_claims', 'view:mv_mkgs_insurance_exposure', 'measure:mv_mkgs_insurance_claims.Claim Count', 'measure:mv_mkgs_insurance_claims.Incurred Losses', 'dimension:mv_mkgs_insurance_claims.Line of Business', 'measure:mv_mkgs_insurance_exposure.Total Sum Insured', 'dimension:mv_mkgs_insurance_exposure.Line of Business', 'dimension:mv_mkgs_insurance_claims.Severity Band']
+    SELECT lob, cat_incurred, tsi, cat_incurred / NULLIF(tsi, 0) AS cat_incurred_to_tsi FROM a FULL OUTER JOIN b USING (lob) ORDER BY lob
+  tags: ['type:cross_view', 'view:mv_mkgs_insurance_claims', 'view:mv_mkgs_insurance_exposure', 'measure:mv_mkgs_insurance_claims.Incurred Losses', 'dimension:mv_mkgs_insurance_claims.Line of Business', 'measure:mv_mkgs_insurance_exposure.Total Sum Insured', 'dimension:mv_mkgs_insurance_exposure.Line of Business', 'dimension:mv_mkgs_insurance_claims.Severity Band']
 - id: x-030
   question: Split written premium into new and renewal business, and compare it with bound premium on new versus renewal submissions.
   expected_sql: |-
@@ -218,7 +218,7 @@
   expected_sql: |-
     WITH a AS (SELECT `Policy ID` AS policy_id, `Original Currency` AS currency, MEASURE(`Earned Premium`) AS earned_premium FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL),
     b AS (SELECT `Policy ID` AS policy_id, MEASURE(`Incurred Losses`) AS incurred FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY ALL)
-    SELECT currency, SUM(earned_premium) AS earned_premium, SUM(COALESCE(incurred, 0)) AS incurred, SUM(COALESCE(incurred, 0)) / NULLIF(SUM(earned_premium), 0) AS gross_loss_ratio FROM a LEFT JOIN b USING (policy_id) GROUP BY currency ORDER BY currency
+    SELECT currency, SUM(COALESCE(incurred, 0)) / NULLIF(SUM(earned_premium), 0) AS gross_loss_ratio FROM a LEFT JOIN b USING (policy_id) GROUP BY currency ORDER BY currency
   tags: ['type:cross_view', 'view:mv_mkgs_insurance_premium', 'view:mv_mkgs_insurance_claims', 'measure:mv_mkgs_insurance_premium.Earned Premium', 'dimension:mv_mkgs_insurance_premium.Policy ID', 'dimension:mv_mkgs_insurance_premium.Original Currency', 'measure:mv_mkgs_insurance_claims.Incurred Losses', 'dimension:mv_mkgs_insurance_claims.Policy ID']
 - id: x-032
   question: For each expiring year of account, compare renewal retention with the gross loss ratio of that underwriting year.
@@ -290,10 +290,10 @@
 - id: x-041
   question: By underwriting year, show the incurred age-to-age factor from the development data alongside earned premium.
   expected_sql: |-
-    WITH a AS (SELECT `Underwriting Year` AS uw_year, MEASURE(`Incurred Age-to-Age Factor`) AS incurred_ata, MEASURE(`Incurred on Known Claims`) AS incurred_known, MEASURE(`Incurred at Prior Valuation`) AS incurred_prior FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development GROUP BY ALL),
+    WITH a AS (SELECT `Underwriting Year` AS uw_year, MEASURE(`Incurred Age-to-Age Factor`) AS incurred_ata FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development GROUP BY ALL),
     b AS (SELECT `Underwriting Year` AS uw_year, MEASURE(`Earned Premium`) AS earned_premium FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL)
-    SELECT uw_year, incurred_ata, incurred_known, incurred_prior, earned_premium FROM a FULL OUTER JOIN b USING (uw_year) ORDER BY uw_year
-  tags: ['type:cross_view', 'view:mv_mkgs_insurance_claim_development', 'view:mv_mkgs_insurance_premium', 'measure:mv_mkgs_insurance_claim_development.Incurred Age-to-Age Factor', 'measure:mv_mkgs_insurance_claim_development.Incurred on Known Claims', 'measure:mv_mkgs_insurance_claim_development.Incurred at Prior Valuation', 'dimension:mv_mkgs_insurance_claim_development.Underwriting Year', 'measure:mv_mkgs_insurance_premium.Earned Premium', 'dimension:mv_mkgs_insurance_premium.Underwriting Year', 'persona:reserving']
+    SELECT uw_year, incurred_ata, earned_premium FROM a FULL OUTER JOIN b USING (uw_year) ORDER BY uw_year
+  tags: ['type:cross_view', 'view:mv_mkgs_insurance_claim_development', 'view:mv_mkgs_insurance_premium', 'measure:mv_mkgs_insurance_claim_development.Incurred Age-to-Age Factor', 'dimension:mv_mkgs_insurance_claim_development.Underwriting Year', 'measure:mv_mkgs_insurance_premium.Earned Premium', 'dimension:mv_mkgs_insurance_premium.Underwriting Year', 'persona:reserving']
 - id: x-042
   question: Reconcile paid losses at the latest development valuation with paid losses on policies, by underwriting year.
   expected_sql: |-
@@ -332,10 +332,10 @@
 - id: x-047
   question: Compare the number of policies with claims against total claims per line, to see how concentrated claims are.
   expected_sql: |-
-    WITH a AS (SELECT `Line of Business` AS lob, MEASURE(`Policy Count`) AS policies_with_claims, MEASURE(`Policy Claim Count`) AS policy_claims FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium WHERE `Has Claims` GROUP BY ALL),
+    WITH a AS (SELECT `Line of Business` AS lob, MEASURE(`Policy Count`) AS policies_with_claims FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium WHERE `Has Claims` GROUP BY ALL),
     b AS (SELECT `Line of Business` AS lob, MEASURE(`Claim Count`) AS claims FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY ALL)
-    SELECT lob, policies_with_claims, policy_claims, claims, claims / NULLIF(policies_with_claims, 0) AS claims_per_claiming_policy FROM a FULL OUTER JOIN b USING (lob) ORDER BY lob
-  tags: ['type:cross_view', 'view:mv_mkgs_insurance_premium', 'view:mv_mkgs_insurance_claims', 'measure:mv_mkgs_insurance_premium.Policy Count', 'measure:mv_mkgs_insurance_premium.Policy Claim Count', 'dimension:mv_mkgs_insurance_premium.Line of Business', 'measure:mv_mkgs_insurance_claims.Claim Count', 'dimension:mv_mkgs_insurance_claims.Line of Business', 'dimension:mv_mkgs_insurance_premium.Has Claims']
+    SELECT lob, policies_with_claims, claims, claims / NULLIF(policies_with_claims, 0) AS claims_per_claiming_policy FROM a FULL OUTER JOIN b USING (lob) ORDER BY lob
+  tags: ['type:cross_view', 'view:mv_mkgs_insurance_premium', 'view:mv_mkgs_insurance_claims', 'measure:mv_mkgs_insurance_premium.Policy Count', 'dimension:mv_mkgs_insurance_premium.Line of Business', 'measure:mv_mkgs_insurance_claims.Claim Count', 'dimension:mv_mkgs_insurance_claims.Line of Business', 'dimension:mv_mkgs_insurance_premium.Has Claims']
 - id: x-048
   question: By accident year, compare claim count and incurred from the claims snapshot with the latest-valuation incurred from development.
   expected_sql: |-

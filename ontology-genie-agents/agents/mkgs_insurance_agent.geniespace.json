@@ -5,7 +5,7 @@
         "answer": [
           {
             "content": [
-              "SELECT `Exposure ID`, `Asset Name`, MEASURE(`Total Sum Insured`) AS sum_insured,\n",
+              "SELECT `Asset Name`, MEASURE(`Total Sum Insured`) AS sum_insured,\n",
               "  MEASURE(`Average Risk Score`) AS risk_score\n",
               "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure\n",
               "WHERE `Exposure ID` = 'EXP-002662'\n",
@@ -172,7 +172,7 @@
         "answer": [
           {
             "content": [
-              "SELECT `Submission ID`, `Received Date`, `Broker`, `Insured Name`, MEASURE(`Submission Count`) AS submission_count\n",
+              "SELECT `Submission ID`, `Received Date`, `Broker`, `Insured Name`\n",
               "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_submissions\n",
               "WHERE `Submission Status` = 'Received'\n",
               "GROUP BY ALL ORDER BY `Received Date`, `Submission ID` LIMIT 10"
@@ -496,6 +496,23 @@
         "answer": [
           {
             "content": [
+              "SELECT `Renewal Status`, MEASURE(`Quoted Renewal Premium`) AS quoted_premium\n",
+              "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals\n",
+              "WHERE `Policy ID` = 'POL-000003'\n",
+              "GROUP BY ALL"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "348835a1dc6058fabbc0c1e65df3bbc5",
+        "question": [
+          "What happened at renewal for policy POL-000003, and what premium had we quoted?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
               "WITH a AS (SELECT `Loss Type` AS loss_type, MEASURE(`Incurred to Date`) AS incurred_latest FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development WHERE `Is Latest Valuation` AND `Line of Business` = 'Marine' GROUP BY ALL),\n",
               "b AS (SELECT MEASURE(`Total Sum Insured`) AS marine_tsi FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure WHERE `Line of Business` = 'Marine')\n",
               "SELECT loss_type, incurred_latest, marine_tsi, incurred_latest / NULLIF(marine_tsi, 0) AS incurred_to_tsi FROM a CROSS JOIN b ORDER BY incurred_latest DESC"
@@ -546,7 +563,7 @@
         "answer": [
           {
             "content": [
-              "SELECT `Competing Carrier`, MEASURE(`Lost to Competitor Count`) AS lost_count, MEASURE(`Lost Premium`) AS lost_premium\n",
+              "SELECT `Competing Carrier`, MEASURE(`Lost Premium`) AS lost_premium\n",
               "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals\n",
               "WHERE `Competing Carrier` IS NOT NULL\n",
               "GROUP BY ALL ORDER BY lost_premium DESC"
@@ -809,24 +826,24 @@
         "answer": [
           {
             "content": [
-              "SELECT `Renewal ID`, `Policy ID`, `Insured Name`, `Renewal Date`, MEASURE(`Quoted Renewal Premium`) AS quoted_premium\n",
+              "SELECT `Renewal ID`, `Insured Name`, `Renewal Date`, MEASURE(`Quoted Renewal Premium`) AS quoted_premium\n",
               "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals\n",
               "WHERE `Renewal Status` = 'Quoted' AND `Renewal Date` BETWEEN DATE'2026-12-11' AND DATE'2026-12-31'\n",
-              "GROUP BY ALL ORDER BY `Renewal Date`"
+              "GROUP BY ALL ORDER BY `Renewal Date`, `Renewal ID`"
             ],
             "format": "SQL"
           }
         ],
         "id": "554e93d7fd9359128e1551ec32055623",
         "question": [
-          "List the renewals due in the rest of December 2026 that are still undecided, with insured, renewal date and quoted premium"
+          "List the renewals due between 11 and 31 December 2026 that are still undecided, with insured, renewal date and quoted premium"
         ]
       },
       {
         "answer": [
           {
             "content": [
-              "SELECT `Submission ID`, `Policy ID`, MEASURE(`Bound Gross Written Premium`) AS bound_gwp\n",
+              "SELECT `Policy ID`, MEASURE(`Bound Gross Written Premium`) AS bound_gwp\n",
               "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_submissions\n",
               "WHERE `Submission Status` = 'Bound' AND `Received Month` = DATE'2025-12-01'\n",
               "GROUP BY ALL ORDER BY `Policy ID`"
@@ -852,7 +869,7 @@
         ],
         "id": "56949f547e54530ca8d87ccaa921a329",
         "question": [
-          "Which lines show the largest incurred development at the latest valuation, and what is their net loss ratio?"
+          "Rank all lines by incurred development at the latest valuation, and show each line's net loss ratio."
         ]
       },
       {
@@ -1269,9 +1286,9 @@
         "answer": [
           {
             "content": [
-              "WITH a AS (SELECT `Line of Business` AS lob, MEASURE(`Claim Count`) AS cat_claims, MEASURE(`Incurred Losses`) AS cat_incurred FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims WHERE `Severity Band` = 'Catastrophic' GROUP BY ALL),\n",
+              "WITH a AS (SELECT `Line of Business` AS lob, MEASURE(`Incurred Losses`) AS cat_incurred FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims WHERE `Severity Band` = 'Catastrophic' GROUP BY ALL),\n",
               "b AS (SELECT `Line of Business` AS lob, MEASURE(`Total Sum Insured`) AS tsi FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure GROUP BY ALL)\n",
-              "SELECT lob, cat_claims, cat_incurred, tsi, cat_incurred / NULLIF(tsi, 0) AS cat_incurred_to_tsi FROM a FULL OUTER JOIN b USING (lob) ORDER BY lob"
+              "SELECT lob, cat_incurred, tsi, cat_incurred / NULLIF(tsi, 0) AS cat_incurred_to_tsi FROM a FULL OUTER JOIN b USING (lob) ORDER BY lob"
             ],
             "format": "SQL"
           }
@@ -1646,14 +1663,14 @@
             "content": [
               "SELECT MEASURE(`Incurred Age-to-Age Factor`) AS incurred_ata\n",
               "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development\n",
-              "WHERE `Development Months` = 3"
+              "WHERE `Development Months` = 6"
             ],
             "format": "SQL"
           }
         ],
         "id": "a9bb8ab943385577bad5e2a7a1e0a018",
         "question": [
-          "What is the incurred development factor into the 3-month age, across all accident years?"
+          "What is the incurred development factor into the 6-month age, across all accident years?"
         ]
       },
       {
@@ -1685,7 +1702,7 @@
         ],
         "id": "ab56d500140a51f099bd24dd2bcd4092",
         "question": [
-          "How much premium comes from new business versus renewal business?"
+          "How much gross written premium comes from new business versus renewal business?"
         ]
       },
       {
@@ -1726,7 +1743,7 @@
             "content": [
               "WITH a AS (SELECT `Policy ID` AS policy_id, `Original Currency` AS currency, MEASURE(`Earned Premium`) AS earned_premium FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL),\n",
               "b AS (SELECT `Policy ID` AS policy_id, MEASURE(`Incurred Losses`) AS incurred FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY ALL)\n",
-              "SELECT currency, SUM(earned_premium) AS earned_premium, SUM(COALESCE(incurred, 0)) AS incurred, SUM(COALESCE(incurred, 0)) / NULLIF(SUM(earned_premium), 0) AS gross_loss_ratio FROM a LEFT JOIN b USING (policy_id) GROUP BY currency ORDER BY currency"
+              "SELECT currency, SUM(COALESCE(incurred, 0)) / NULLIF(SUM(earned_premium), 0) AS gross_loss_ratio FROM a LEFT JOIN b USING (policy_id) GROUP BY currency ORDER BY currency"
             ],
             "format": "SQL"
           }
@@ -1756,7 +1773,7 @@
         "answer": [
           {
             "content": [
-              "SELECT MEASURE(`Renewal Count`) AS renewal_count, MEASURE(`Renewal Retention Rate`) AS renewal_retention_rate\n",
+              "SELECT MEASURE(`Renewal Count`) AS renewal_count, MEASURE(`Renewed Count`) AS renewed_count\n",
               "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals\n",
               "WHERE `Broker Recommendation` = 'Shop'"
             ],
@@ -2102,7 +2119,7 @@
         "answer": [
           {
             "content": [
-              "SELECT MEASURE(`Exposure Count`) AS assets, MEASURE(`Total Sum Insured`) AS total_sum_insured\n",
+              "SELECT MEASURE(`Total Sum Insured`) AS total_sum_insured\n",
               "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure\n",
               "WHERE `Policy ID` = 'POL-000006'"
             ],
@@ -2144,16 +2161,16 @@
         ],
         "id": "d585a6f4dc5054da9213c52773fc2f70",
         "question": [
-          "How many new policies incepted each month during 2026?"
+          "How many policies incepted each month in underwriting year 2026, counting new and renewal business together?"
         ]
       },
       {
         "answer": [
           {
             "content": [
-              "WITH a AS (SELECT `Underwriting Year` AS uw_year, MEASURE(`Incurred Age-to-Age Factor`) AS incurred_ata, MEASURE(`Incurred on Known Claims`) AS incurred_known, MEASURE(`Incurred at Prior Valuation`) AS incurred_prior FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development GROUP BY ALL),\n",
+              "WITH a AS (SELECT `Underwriting Year` AS uw_year, MEASURE(`Incurred Age-to-Age Factor`) AS incurred_ata FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development GROUP BY ALL),\n",
               "b AS (SELECT `Underwriting Year` AS uw_year, MEASURE(`Earned Premium`) AS earned_premium FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL)\n",
-              "SELECT uw_year, incurred_ata, incurred_known, incurred_prior, earned_premium FROM a FULL OUTER JOIN b USING (uw_year) ORDER BY uw_year"
+              "SELECT uw_year, incurred_ata, earned_premium FROM a FULL OUTER JOIN b USING (uw_year) ORDER BY uw_year"
             ],
             "format": "SQL"
           }
@@ -2284,9 +2301,9 @@
         "answer": [
           {
             "content": [
-              "WITH a AS (SELECT `Line of Business` AS lob, MEASURE(`Policy Count`) AS policies_with_claims, MEASURE(`Policy Claim Count`) AS policy_claims FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium WHERE `Has Claims` GROUP BY ALL),\n",
+              "WITH a AS (SELECT `Line of Business` AS lob, MEASURE(`Policy Count`) AS policies_with_claims FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium WHERE `Has Claims` GROUP BY ALL),\n",
               "b AS (SELECT `Line of Business` AS lob, MEASURE(`Claim Count`) AS claims FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY ALL)\n",
-              "SELECT lob, policies_with_claims, policy_claims, claims, claims / NULLIF(policies_with_claims, 0) AS claims_per_claiming_policy FROM a FULL OUTER JOIN b USING (lob) ORDER BY lob"
+              "SELECT lob, policies_with_claims, claims, claims / NULLIF(policies_with_claims, 0) AS claims_per_claiming_policy FROM a FULL OUTER JOIN b USING (lob) ORDER BY lob"
             ],
             "format": "SQL"
           }
@@ -2319,7 +2336,7 @@
               "SELECT `Writing Entity`, MEASURE(`Bound Gross Written Premium`) AS bound_gwp\n",
               "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_submissions\n",
               "WHERE `Writing Entity` IS NOT NULL\n",
-              "GROUP BY ALL ORDER BY bound_gwp DESC"
+              "GROUP BY ALL ORDER BY bound_gwp DESC LIMIT 1"
             ],
             "format": "SQL"
           }

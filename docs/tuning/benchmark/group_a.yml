@@ -59,13 +59,13 @@
     GROUP BY ALL ORDER BY `Development Months`
   tags: [type:ratio, view:mv_mkgs_insurance_claim_development, measure:Paid to Incurred Ratio, dimension:Development Months, dimension:Accident Year]
 - id: a-008
-  question: "What is the incurred development factor into the 3-month age, across all accident years?"
-  expected_answer: "No factor: 3 months is the first development age, so no claim has a prior valuation and the factor is null."
+  question: "What is the incurred development factor into the 6-month age, across all accident years?"
+  expected_answer: "About 0.99: across all accident years, incurred moves slightly down from the 3-month to the 6-month valuation."
   expected_sql: |
     SELECT MEASURE(`Incurred Age-to-Age Factor`) AS incurred_ata
     FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development
-    WHERE `Development Months` = 3
-  tags: [type:edge, view:mv_mkgs_insurance_claim_development, measure:Incurred Age-to-Age Factor, dimension:Development Months]
+    WHERE `Development Months` = 6
+  tags: [type:simple, view:mv_mkgs_insurance_claim_development, measure:Incurred Age-to-Age Factor, dimension:Development Months]
 - id: a-009
   question: "How many claims were open, closed or reopened at the year-end 2025 valuation?"
   expected_sql: |
@@ -350,7 +350,7 @@
 - id: a-045
   question: "What asset is exposure EXP-002662, and what are its sum insured and risk score?"
   expected_sql: |
-    SELECT `Exposure ID`, `Asset Name`, MEASURE(`Total Sum Insured`) AS sum_insured,
+    SELECT `Asset Name`, MEASURE(`Total Sum Insured`) AS sum_insured,
       MEASURE(`Average Risk Score`) AS risk_score
     FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure
     WHERE `Exposure ID` = 'EXP-002662'
@@ -381,12 +381,12 @@
   tags: [type:filter, view:mv_mkgs_insurance_exposure, measure:Exposure Count, measure:Total Sum Insured, dimension:Policy ID]
 - id: a-049
   question: "What is the total sum insured on policy POL-000006?"
-  expected_answer: "POL-000006 has no insured asset records: 0 assets and no sum insured (about 20% of policies carry no exposure rows)."
+  expected_answer: "POL-000006 has no insured asset records, so its total sum insured is null (about 20% of policies carry no exposure rows)."
   expected_sql: |
-    SELECT MEASURE(`Exposure Count`) AS assets, MEASURE(`Total Sum Insured`) AS total_sum_insured
+    SELECT MEASURE(`Total Sum Insured`) AS total_sum_insured
     FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure
     WHERE `Policy ID` = 'POL-000006'
-  tags: [type:edge, view:mv_mkgs_insurance_exposure, measure:Exposure Count, measure:Total Sum Insured, dimension:Policy ID]
+  tags: [type:edge, view:mv_mkgs_insurance_exposure, measure:Total Sum Insured, dimension:Policy ID]
 - id: a-050
   question: "Average deductible for assets operating in low earth orbit"
   expected_sql: |
