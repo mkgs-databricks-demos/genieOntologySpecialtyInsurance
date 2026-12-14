@@ -88,3 +88,15 @@ Re-measure eval `01f1f755a5db1e0b8871fad6536789af`: tuning 113/116 = 97.4%, hold
 | x-043 | tuning | expected SQL takes the latest `Valuation Date` in each `Valuation Year`, then incurred to date over earned premium (2023 YoA: 0.290, 0.646, 0.642, 0.643) | the old expectation summed the four quarterly snapshots in each year (2.57 of earned premium); `Incurred to Date` is a snapshot. New rows equal Genie's iteration-4 answer |
 
 Eval `01f1f75e456a13438252d8e7ca2c41bf`: tuning 115/116, holdout 25/32. x-043 now fails for a real reason: Genie went back to summing the snapshots (2.57). Plan 06 targets it at ladder step 1.
+
+## Round-2 iteration 6 fixes (2026-12-14, owner decision; changes the holdout set)
+
+The grader passes answers with extra Genie columns (25 GOOD results in iteration 5 had more columns than expected) but fails when the expectation has columns Genie did not return.
+
+| Id | Split | Change | Why |
+| --- | --- | --- | --- |
+| x-026 | holdout | dropped `Bound Submission Count` and `Policy Count` columns (and their tags); keeps broker, bound GWP on submissions, GWP on policies | the question asks only for the two premiums; iteration-5 Genie returned every expected number for the kept columns |
+| x-044 | holdout | dropped `Paid on Known Claims` and `Paid at Prior Valuation` columns (and their tags) | the question asks only for the factor and the ratio; iteration-4/5 Genie rows equal the new expectation |
+| b-019 | tuning | expected SQL groups by the new `Business Type` dimension instead of the CASE on `Is Renewal Policy` (identical rows) | `benchmark.coverage` reported `Business Type` as never asked about |
+
+All three expectations were run on the warehouse; coverage problems 0 after the change; dropped measures are still covered (b-042, a-014, nine Policy Count questions). Holdout numbers from iteration 6 on are not strictly comparable with iterations 0-5.

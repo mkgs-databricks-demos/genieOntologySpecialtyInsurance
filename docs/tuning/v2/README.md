@@ -29,10 +29,11 @@ There is no `tuning_plan_01.md`: iteration 1 was applied directly from the owner
 | 3 | `01f1f73287cc1ef0932be494807c096f` | 114/116 = 98.3% | 26/32 = 81.3% | plan 03: renewal-flag label scope, scalar TSI total |
 | 4 | `01f1f755a5db1e0b8871fad6536789af` | 113/116 = 97.4% | 26/32 = 81.3% | plan 04 Option A: b-019 and x-039 expectations (benchmark re-measure) |
 | 5 | `01f1f75e456a13438252d8e7ca2c41bf` | 115/116 = 99.1% | 25/32 = 78.1% | plan 05: `Business Type` dimension; x-043 expectation fix |
+| 6 | `01f1f77072381fdfa3f2a72979a6bb49` | 113/116 = 97.4% | 28/32 = 87.5% | plan 06: `Valuation Year` snapshot comment; holdout x-026/x-044 expectation fixes |
 
-Iteration 5: b-019 and a-044 pass; the only tuning failure is x-043 (Genie summed snapshots by valuation year). See `iterations/05.md`. `tuning_plan_06.md`: `Valuation Year` snapshot comment (step 1).
+Iteration 6: x-043 and holdout a-015, x-026, x-044 pass; tuning failures a-044, b-030, x-035 are ambiguous wording. See `iterations/06.md` and `tuning_summary.md`.
 
-`benchmark.asymptote` after iteration 5: reached=false (last deltas -0.86, +1.72 pp; holdout gap 3.1 pp). Iteration 6 is the last; it converges only at 116/116 with holdout 26/32 or better, otherwise `exhausted` and the owner decides.
+`benchmark.asymptote` after iteration 6: reached=false, **exhausted=true** (6 plans; last deltas +1.72, -1.72 pp; holdout at its best). Tuning is closed; the owner decides on acceptance (`owner_acceptance.md`, owner-written). Holdout expectations changed in iteration 6, so holdout is not strictly comparable with iterations 0-5.
 
 Holdout context: across the first 9 evaluations (through round-2 iteration 1) of builds 2 and round 2, holdout has ranged 25-28 of 32 (78.1-87.5%) with the holdout questions unchanged, so a one-question move is within run-to-run variance.
 

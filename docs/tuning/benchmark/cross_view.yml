@@ -181,10 +181,10 @@
 - id: x-026
   question: Reconcile, by broker, the bound premium recorded on submissions with gross written premium on policies.
   expected_sql: |-
-    WITH a AS (SELECT `Broker` AS broker, MEASURE(`Bound Gross Written Premium`) AS bound_gwp_submissions, MEASURE(`Bound Submission Count`) AS bound_submissions FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_submissions GROUP BY ALL),
-    b AS (SELECT `Broker` AS broker, MEASURE(`Gross Written Premium`) AS gwp, MEASURE(`Policy Count`) AS policies FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL)
-    SELECT broker, bound_gwp_submissions, bound_submissions, gwp, policies FROM a FULL OUTER JOIN b USING (broker) ORDER BY broker
-  tags: ['type:cross_view', 'view:mv_mkgs_insurance_submissions', 'view:mv_mkgs_insurance_premium', 'measure:mv_mkgs_insurance_submissions.Bound Gross Written Premium', 'measure:mv_mkgs_insurance_submissions.Bound Submission Count', 'dimension:mv_mkgs_insurance_submissions.Broker', 'measure:mv_mkgs_insurance_premium.Gross Written Premium', 'measure:mv_mkgs_insurance_premium.Policy Count', 'dimension:mv_mkgs_insurance_premium.Broker', reconciliation]
+    WITH a AS (SELECT `Broker` AS broker, MEASURE(`Bound Gross Written Premium`) AS bound_gwp_submissions FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_submissions GROUP BY ALL),
+    b AS (SELECT `Broker` AS broker, MEASURE(`Gross Written Premium`) AS gwp FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL)
+    SELECT broker, bound_gwp_submissions, gwp FROM a FULL OUTER JOIN b USING (broker) ORDER BY broker
+  tags: ['type:cross_view', 'view:mv_mkgs_insurance_submissions', 'view:mv_mkgs_insurance_premium', 'measure:mv_mkgs_insurance_submissions.Bound Gross Written Premium', 'dimension:mv_mkgs_insurance_submissions.Broker', 'measure:mv_mkgs_insurance_premium.Gross Written Premium', 'dimension:mv_mkgs_insurance_premium.Broker', reconciliation]
 - id: x-027
   question: Quarter by quarter in 2025, how many submissions did we receive and how many policies incepted?
   expected_sql: |-
@@ -312,10 +312,10 @@
 - id: x-044
   question: By underwriting year, compare the paid age-to-age factor from development with today's paid-to-incurred ratio on claims.
   expected_sql: |-
-    WITH a AS (SELECT `Underwriting Year` AS uw_year, MEASURE(`Paid Age-to-Age Factor`) AS paid_ata, MEASURE(`Paid on Known Claims`) AS paid_known, MEASURE(`Paid at Prior Valuation`) AS paid_prior FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development GROUP BY ALL),
+    WITH a AS (SELECT `Underwriting Year` AS uw_year, MEASURE(`Paid Age-to-Age Factor`) AS paid_ata FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development GROUP BY ALL),
     b AS (SELECT `Underwriting Year` AS uw_year, MEASURE(`Paid to Incurred Ratio`) AS paid_to_incurred FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY ALL)
-    SELECT uw_year, paid_ata, paid_known, paid_prior, paid_to_incurred FROM a FULL OUTER JOIN b USING (uw_year) ORDER BY uw_year
-  tags: ['type:cross_view', 'view:mv_mkgs_insurance_claim_development', 'view:mv_mkgs_insurance_claims', 'measure:mv_mkgs_insurance_claim_development.Paid Age-to-Age Factor', 'measure:mv_mkgs_insurance_claim_development.Paid on Known Claims', 'measure:mv_mkgs_insurance_claim_development.Paid at Prior Valuation', 'dimension:mv_mkgs_insurance_claim_development.Underwriting Year', 'measure:mv_mkgs_insurance_claims.Paid to Incurred Ratio', 'dimension:mv_mkgs_insurance_claims.Underwriting Year']
+    SELECT uw_year, paid_ata, paid_to_incurred FROM a FULL OUTER JOIN b USING (uw_year) ORDER BY uw_year
+  tags: ['type:cross_view', 'view:mv_mkgs_insurance_claim_development', 'view:mv_mkgs_insurance_claims', 'measure:mv_mkgs_insurance_claim_development.Paid Age-to-Age Factor', 'dimension:mv_mkgs_insurance_claim_development.Underwriting Year', 'measure:mv_mkgs_insurance_claims.Paid to Incurred Ratio', 'dimension:mv_mkgs_insurance_claims.Underwriting Year']
 - id: x-045
   question: Do open claims at the latest valuation in the development data match the outstanding claim count in the claims snapshot, by line?
   expected_sql: |-

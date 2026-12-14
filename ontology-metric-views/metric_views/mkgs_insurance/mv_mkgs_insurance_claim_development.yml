@@ -59,6 +59,7 @@ dimensions:
       date_format: year_month_day
   - name: Valuation Year
     expr: YEAR(source.valuation_date)
+    comment: "Calendar year of the valuation. Each year holds up to four valuation dates (quarter ends, plus the as-of date in the current year). Snapshot measures (Incurred to Date, Paid to Date, Case Reserve, IBNR Held, Reinsurance Recoverable to Date, Net Incurred to Date) must not be summed across those dates: for a value 'at each valuation year' or 'by valuation year', keep only the latest Valuation Date in each year (MAX(`Valuation Date`) per Valuation Year) and read the measure at that date. When the question asks for each valuation date, group by Valuation Date instead"
     synonyms:
       - calendar year
   - name: Development Months
@@ -123,7 +124,7 @@ measures:
       - reported claim count
   - name: Incurred to Date
     expr: SUM(source.incurred_to_date)
-    comment: "Cumulative gross incurred (paid + case reserve), USD. Snapshot: group by Valuation Date or Development Months; never sum across valuation dates"
+    comment: "Cumulative gross incurred (paid + case reserve), USD. Snapshot: group by Valuation Date or Development Months; never sum across valuation dates. By Valuation Year, read it at the latest Valuation Date in each year"
     synonyms:
       - cumulative incurred
       - reported incurred

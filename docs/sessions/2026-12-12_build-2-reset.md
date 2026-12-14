@@ -84,6 +84,8 @@ Benchmarks and tuning:
 
 11. **Validate the benchmark before freezing it.** 13 benchmark defects were found only after the baseline froze the set, capping measured tuning accuracy at about 102/115 = 88.7% (sessions 11-17). Run each question's expected SQL and flag ambiguous or wrong expectations before the baseline.
 12. **Make the asymptote rule ceiling-aware.** Iteration 6 was one question under the defect ceiling, yet "each of the last 2 deltas < 1 pp" still failed and forced an owner decision. Option: also stop when tuning accuracy is within one question of the ceiling.
+13. **Fix the scale check (`unit_mismatch`) in `benchmark.run_eval`.** (Added 2026-12-14.) The eval-run result detail returns no result rows, so `Result.rows` is always empty and `_unit_mismatch` never fires: across all six round-2 evals (888 results) it flagged nothing, although baseline answers had included x100 percentages. Re-run Genie's SQL and the expected SQL on the warehouse (or read the statement results by id) before comparing, and report x100 and /100 matches per question. Also detect the common column-subset case: the grader passes extra Genie columns but fails when the expectation has columns Genie did not return (x-026, x-044).
+14. **Lint expectations for unrequested columns and ambiguous wording.** (Added 2026-12-14.) Round-2 false failures came from expected SQL with columns the question doesn't ask for (x-026, x-044), date labels (a-015), and wording with two fair readings ("the most" as top 1 vs a ranking, a-044/b-047; "through 2025", b-030; "one view per line", x-035). Flag these before the baseline freezes the set (extends item 11).
 
 ### Build-waves follow-ups (added 2026-12-13)
 

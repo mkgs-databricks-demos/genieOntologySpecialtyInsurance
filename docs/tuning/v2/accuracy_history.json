@@ -68,5 +68,17 @@
     "label": "v2_iteration_05",
     "started_at": "2026-12-14T01:32:48+00:00",
     "tuning": {"accuracy": 0.9913793103448276, "correct": 115, "n": 116}
+  },
+  {
+    "changes": [
+      {"action": 1, "plan": "tuning_plan_06.md", "step": 1, "note": "Valuation Year snapshot comment; Incurred to Date comment extended"},
+      {"action": "owner", "plan": "benchmark_fixes.md", "step": "benchmark", "note": "holdout x-026 and x-044 expectations drop unrequested columns (holdout set changed); b-019 expectation uses Business Type (same values)"}
+    ],
+    "eval_run_id": "01f1f77072381fdfa3f2a72979a6bb49",
+    "holdout": {"accuracy": 0.875, "correct": 28, "n": 32},
+    "iteration": 6,
+    "label": "v2_iteration_06",
+    "started_at": "2026-12-14T03:42:54+00:00",
+    "tuning": {"accuracy": 0.9741379310344828, "correct": 113, "n": 116}
   }
 ]
