@@ -71,3 +71,12 @@ Evaluation `01f1f6fd21f41db18e6bb611654851ac` (28 minutes, 148 results): **tunin
 * Now failing: holdout a-015 and b-031, tuning x-035. None multiplies by 100. a-015 labels quarters by their start date instead of the valuation date (same values). b-031 adds a quoted-to-expiring ratio (1.048) next to the expected premium change (0.048). x-035 returned grand totals per view instead of one row per line, the same miss as iteration 6.
 * Remaining tuning failures (5): b-019 (relabelled new/renewal), b-036 (drops `Renewal ID`, merging two renewals), x-035, x-039, x-041 (also groups by development age).
 * Remaining holdout failures (7): a-015, a-021 (`ILIKE '%Open%'` also matched Reopened claims), b-021 (answered from the renewals view: 42 renewals due, not 59 policies expiring), b-031, b-047 (kept only the top client), x-026 and x-044. x-026 and x-044 look like the expected-adds-columns defect that x-041 had before this fix (bound submission count; paid on known claims and paid at prior valuation). They were not changed because editing holdout questions changes the holdout set.
+
+## Round-2 iteration 4 fixes (2026-12-14, `v2/tuning_plan_04.md` Option A)
+
+| Id | Split | Change | Why |
+| --- | --- | --- | --- |
+| b-019 | tuning | expected SQL labels the flag `CASE WHEN \`Is Renewal Policy\` THEN 'Renewal' ELSE 'New' END AS business_type` | b-019 (boolean) and x-030 ('New'/'Renewal') encoded the same split differently; iterations 2 and 3 showed a comment can satisfy only one |
+| x-039 | tuning | expected SELECT drops the filtered `uw_year` column | the question asks for three values only |
+
+Re-measure eval `01f1f755a5db1e0b8871fad6536789af`: tuning 113/116 = 97.4%, holdout 26/32 = 81.3%. x-039 passes. b-019 still fails on label text ('Renewal Business' vs 'Renewal'); `v2/tuning_plan_05.md` adds a `Business Type` dimension so the label comes from the view. New defect found: x-043's expectation sums `Incurred to Date` over the four valuation dates in each valuation year, which the measure comment forbids ("never sum across valuation dates"); expected incurred loss ratio 2.57 vs 0.64 at the latest valuation date. Listed for the owner in plan 05.

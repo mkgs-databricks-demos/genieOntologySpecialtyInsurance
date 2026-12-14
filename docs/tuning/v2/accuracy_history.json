@@ -44,5 +44,17 @@
     "label": "v2_iteration_03",
     "started_at": "2026-12-13T20:19:42+00:00",
     "tuning": {"accuracy": 0.9827586206896551, "correct": 114, "n": 116}
+  },
+  {
+    "changes": [
+      {"action": 1, "plan": "tuning_plan_04.md", "step": "benchmark", "note": "Option A: b-019 expectation labels New/Renewal (as x-030)"},
+      {"action": 2, "plan": "tuning_plan_04.md", "step": "benchmark", "note": "Option A: x-039 expectation drops the filtered uw_year column"}
+    ],
+    "eval_run_id": "01f1f755a5db1e0b8871fad6536789af",
+    "holdout": {"accuracy": 0.8125, "correct": 26, "n": 32},
+    "iteration": 4,
+    "label": "v2_iteration_04_benchmark_remeasure",
+    "started_at": "2026-12-14T00:31:05+00:00",
+    "tuning": {"accuracy": 0.9741379310344828, "correct": 113, "n": 116}
   }
 ]

@@ -1,6 +1,8 @@
 # Tuning Plan 04 (round 2) — mkgs_insurance_agent
 
-Written 2026-12-13 from iteration-3 tuning results, eval `01f1f73287cc1ef0932be494807c096f`. NOT APPLIED.
+Written 2026-12-13 from iteration-3 tuning results, eval `01f1f73287cc1ef0932be494807c096f`.
+
+**APPLIED 2026-12-14 as iteration 4 (Option A, owner decision).** b-019 and x-039 expectations edited in `docs/tuning/benchmark/`; both run on the warehouse (b-019: Renewal 3,843,572,379.84 / New 2,410,205,868.09; x-039: 36, 0.598390, 35). Agent JSON benchmarks regenerated with `benchmark.to_space_benchmarks` (source equals `space_to_json`, exactly 2 lines changed; `.rendered/` equals `render_space_text`; `validate_space` 0 errors; render check (6, [])). `bundle deploy` ontology-genie-agents (deployment version 8); live space has 148 benchmarks with both new SQL texts and the ratio line. Eval `01f1f755a5db1e0b8871fad6536789af`: tuning 113/116 = 97.4% (-0.86 pp), holdout 26/32 = 81.3%. x-039 GOOD; b-019 still BAD (Genie labelled 'Renewal Business'/'New Business'); a-044 and x-043 regressed. See `iterations/04.md`.
 Rule: MV-first. Holdout: numbers only.
 
 Iteration 3: tuning 114/116 = 98.3% (+1.7 pp), holdout 26/32 = 81.3% (+3.1 pp, round-2 best). `benchmark.asymptote`: reached=false only because the last delta (1.72 pp) is over 1.0; minimum iterations met, holdout gap 0.

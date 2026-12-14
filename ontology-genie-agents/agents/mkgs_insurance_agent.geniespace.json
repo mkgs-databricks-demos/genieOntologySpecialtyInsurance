@@ -1352,7 +1352,7 @@
             "content": [
               "WITH a AS (SELECT `Underwriting Year` AS uw_year, MEASURE(`Policy Count`) AS policies, MEASURE(`Gross Loss Ratio`) AS gross_loss_ratio FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium WHERE `Underwriting Year` = 2022 GROUP BY ALL),\n",
               "b AS (SELECT `Underwriting Year` AS uw_year, MEASURE(`Claim Count`) AS claims FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims WHERE `Underwriting Year` = 2022 GROUP BY ALL)\n",
-              "SELECT uw_year, policies, gross_loss_ratio, claims FROM a FULL OUTER JOIN b USING (uw_year)"
+              "SELECT policies, gross_loss_ratio, claims FROM a FULL OUTER JOIN b USING (uw_year)"
             ],
             "format": "SQL"
           }
@@ -1693,7 +1693,7 @@
         "answer": [
           {
             "content": [
-              "SELECT `Is Renewal Policy`, MEASURE(`Gross Written Premium`) AS gwp\n",
+              "SELECT CASE WHEN `Is Renewal Policy` THEN 'Renewal' ELSE 'New' END AS business_type, MEASURE(`Gross Written Premium`) AS gwp\n",
               "FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium\n",
               "GROUP BY ALL"
             ],

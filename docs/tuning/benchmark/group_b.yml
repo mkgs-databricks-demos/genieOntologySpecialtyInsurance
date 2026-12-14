@@ -138,7 +138,7 @@
 - id: b-019
   question: "How much gross written premium comes from new business versus renewal business?"
   expected_sql: |
-    SELECT `Is Renewal Policy`, MEASURE(`Gross Written Premium`) AS gwp
+    SELECT CASE WHEN `Is Renewal Policy` THEN 'Renewal' ELSE 'New' END AS business_type, MEASURE(`Gross Written Premium`) AS gwp
     FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium
     GROUP BY ALL
   tags: [type:breakdown, view:mv_mkgs_insurance_premium, measure:Gross Written Premium, dimension:Is Renewal Policy]
