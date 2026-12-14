@@ -80,3 +80,11 @@ Evaluation `01f1f6fd21f41db18e6bb611654851ac` (28 minutes, 148 results): **tunin
 | x-039 | tuning | expected SELECT drops the filtered `uw_year` column | the question asks for three values only |
 
 Re-measure eval `01f1f755a5db1e0b8871fad6536789af`: tuning 113/116 = 97.4%, holdout 26/32 = 81.3%. x-039 passes. b-019 still fails on label text ('Renewal Business' vs 'Renewal'); `v2/tuning_plan_05.md` adds a `Business Type` dimension so the label comes from the view. New defect found: x-043's expectation sums `Incurred to Date` over the four valuation dates in each valuation year, which the measure comment forbids ("never sum across valuation dates"); expected incurred loss ratio 2.57 vs 0.64 at the latest valuation date. Listed for the owner in plan 05.
+
+## Round-2 iteration 5 fix (2026-12-14, owner decision)
+
+| Id | Split | Change | Why |
+| --- | --- | --- | --- |
+| x-043 | tuning | expected SQL takes the latest `Valuation Date` in each `Valuation Year`, then incurred to date over earned premium (2023 YoA: 0.290, 0.646, 0.642, 0.643) | the old expectation summed the four quarterly snapshots in each year (2.57 of earned premium); `Incurred to Date` is a snapshot. New rows equal Genie's iteration-4 answer |
+
+Eval `01f1f75e456a13438252d8e7ca2c41bf`: tuning 115/116, holdout 25/32. x-043 now fails for a real reason: Genie went back to summing the snapshots (2.57). Plan 06 targets it at ladder step 1.

@@ -304,10 +304,11 @@
 - id: x-043
   question: How has incurred to date on the 2023 year of account developed at each valuation year, as a percentage of its earned premium?
   expected_sql: |-
-    WITH a AS (SELECT `Underwriting Year` AS uw_year, `Valuation Year` AS valuation_year, MEASURE(`Incurred to Date`) AS incurred_to_date FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development WHERE `Underwriting Year` = 2023 GROUP BY ALL),
-    b AS (SELECT `Underwriting Year` AS uw_year, MEASURE(`Earned Premium`) AS earned_premium FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium WHERE `Underwriting Year` = 2023 GROUP BY ALL)
-    SELECT valuation_year, incurred_to_date, earned_premium, incurred_to_date / NULLIF(earned_premium, 0) AS incurred_lr FROM a FULL OUTER JOIN b USING (uw_year) ORDER BY valuation_year
-  tags: ['type:cross_view', 'view:mv_mkgs_insurance_claim_development', 'view:mv_mkgs_insurance_premium', 'measure:mv_mkgs_insurance_claim_development.Incurred to Date', 'dimension:mv_mkgs_insurance_claim_development.Underwriting Year', 'dimension:mv_mkgs_insurance_claim_development.Valuation Year', 'measure:mv_mkgs_insurance_premium.Earned Premium', 'dimension:mv_mkgs_insurance_premium.Underwriting Year']
+    WITH d AS (SELECT `Valuation Year` AS valuation_year, MAX(`Valuation Date`) AS valuation_date FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development WHERE `Underwriting Year` = 2023 GROUP BY ALL),
+    a AS (SELECT `Valuation Year` AS valuation_year, `Valuation Date` AS valuation_date, MEASURE(`Incurred to Date`) AS incurred_to_date FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claim_development WHERE `Underwriting Year` = 2023 GROUP BY ALL),
+    b AS (SELECT MEASURE(`Earned Premium`) AS earned_premium FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium WHERE `Underwriting Year` = 2023)
+    SELECT a.valuation_year, a.incurred_to_date, b.earned_premium, a.incurred_to_date / NULLIF(b.earned_premium, 0) AS incurred_lr FROM a JOIN d ON a.valuation_year = d.valuation_year AND a.valuation_date = d.valuation_date CROSS JOIN b ORDER BY a.valuation_year
+  tags: ['type:cross_view', 'view:mv_mkgs_insurance_claim_development', 'view:mv_mkgs_insurance_premium', 'measure:mv_mkgs_insurance_claim_development.Incurred to Date', 'dimension:mv_mkgs_insurance_claim_development.Underwriting Year', 'dimension:mv_mkgs_insurance_claim_development.Valuation Year', 'dimension:mv_mkgs_insurance_claim_development.Valuation Date', 'measure:mv_mkgs_insurance_premium.Earned Premium', 'dimension:mv_mkgs_insurance_premium.Underwriting Year']
 - id: x-044
   question: By underwriting year, compare the paid age-to-age factor from development with today's paid-to-incurred ratio on claims.
   expected_sql: |-

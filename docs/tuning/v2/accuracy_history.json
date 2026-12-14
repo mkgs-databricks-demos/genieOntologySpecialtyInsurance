@@ -56,5 +56,17 @@
     "label": "v2_iteration_04_benchmark_remeasure",
     "started_at": "2026-12-14T00:31:05+00:00",
     "tuning": {"accuracy": 0.9741379310344828, "correct": 113, "n": 116}
+  },
+  {
+    "changes": [
+      {"action": 1, "plan": "tuning_plan_05.md", "step": 3, "note": "Premium view Business Type dimension ('New'/'Renewal'); renewal-flag comment shortened"},
+      {"action": 2, "plan": "tuning_plan_05.md", "step": "benchmark", "note": "x-043 expectation uses the latest valuation date per valuation year"}
+    ],
+    "eval_run_id": "01f1f75e456a13438252d8e7ca2c41bf",
+    "holdout": {"accuracy": 0.78125, "correct": 25, "n": 32},
+    "iteration": 5,
+    "label": "v2_iteration_05",
+    "started_at": "2026-12-14T01:32:48+00:00",
+    "tuning": {"accuracy": 0.9913793103448276, "correct": 115, "n": 116}
   }
 ]

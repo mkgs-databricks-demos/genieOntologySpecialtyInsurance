@@ -28,10 +28,11 @@ There is no `tuning_plan_01.md`: iteration 1 was applied directly from the owner
 | 2 | `01f1f70be3d51d578e8b5dacd31530ea` | 112/116 = 96.6% | 25/32 = 78.1% | plan 02: three MV comment/synonym actions |
 | 3 | `01f1f73287cc1ef0932be494807c096f` | 114/116 = 98.3% | 26/32 = 81.3% | plan 03: renewal-flag label scope, scalar TSI total |
 | 4 | `01f1f755a5db1e0b8871fad6536789af` | 113/116 = 97.4% | 26/32 = 81.3% | plan 04 Option A: b-019 and x-039 expectations (benchmark re-measure) |
+| 5 | `01f1f75e456a13438252d8e7ca2c41bf` | 115/116 = 99.1% | 25/32 = 78.1% | plan 05: `Business Type` dimension; x-043 expectation fix |
 
-Iteration 4: x-039 fixed; b-019 still fails on label text ('Renewal Business'); a-044 (variance) and x-043 (benchmark defect: its expectation sums snapshots) regressed. See `iterations/04.md`. `tuning_plan_05.md`: add a `Business Type` dimension (step 3); x-043 fix for the owner.
+Iteration 5: b-019 and a-044 pass; the only tuning failure is x-043 (Genie summed snapshots by valuation year). See `iterations/05.md`. `tuning_plan_06.md`: `Valuation Year` snapshot comment (step 1).
 
-`benchmark.asymptote` after iteration 4: reached=false (last deltas 1.72, -0.86 pp; each must be under 1.0), holdout gap 0.0 pp. Iteration 5 converges at 114/116 or less (or 116/116) with holdout 26/32 or better.
+`benchmark.asymptote` after iteration 5: reached=false (last deltas -0.86, +1.72 pp; holdout gap 3.1 pp). Iteration 6 is the last; it converges only at 116/116 with holdout 26/32 or better, otherwise `exhausted` and the owner decides.
 
 Holdout context: across the first 9 evaluations (through round-2 iteration 1) of builds 2 and round 2, holdout has ranged 25-28 of 32 (78.1-87.5%) with the holdout questions unchanged, so a one-question move is within run-to-run variance.
 

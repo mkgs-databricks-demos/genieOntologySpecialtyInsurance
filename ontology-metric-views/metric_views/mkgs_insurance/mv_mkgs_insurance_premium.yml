@@ -72,10 +72,16 @@ dimensions:
       - policy state
   - name: Is Renewal Policy
     expr: source.renewal_flag
-    comment: "True when the policy renewed a prior policy (new vs renewal business). Does not reconcile one-for-one with Bound renewals in the renewals view. 'New policies incepted' means all policies by inception date; filter on this flag only when the question contrasts new and renewal business. For a breakdown from this view alone, group by this flag as it is (true = renewal business, false = new business). For a comparison with submissions by new versus renewal business, map false to 'New' and true to 'Renewal' to align with Submission Type. Aggregate each view by its own business classification before combining; do not derive Submission Type from the policy flag"
+    comment: "True when the policy renewed a prior policy (new vs renewal business). Does not reconcile one-for-one with Bound renewals in the renewals view. 'New policies incepted' means all policies by inception date; filter on this flag only when the question contrasts new and renewal business. For new versus renewal breakdowns use Business Type"
     synonyms:
       - renewal flag
+  - name: Business Type
+    expr: CASE WHEN source.renewal_flag THEN 'Renewal' ELSE 'New' END
+    comment: "'New' or 'Renewal' business; the same values as Submission Type in the submissions view. Group by this dimension for new versus renewal business breakdowns and comparisons; do not write your own labels. When comparing with submissions, aggregate each view by its own business type before combining"
+    synonyms:
       - new or renewal
+      - new or renewal business
+      - new vs renewal
       - new business
       - renewal business
   - name: Line of Business
