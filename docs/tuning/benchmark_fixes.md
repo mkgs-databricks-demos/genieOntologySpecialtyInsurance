@@ -100,3 +100,13 @@ The grader passes answers with extra Genie columns (25 GOOD results in iteration
 | b-019 | tuning | expected SQL groups by the new `Business Type` dimension instead of the CASE on `Is Renewal Policy` (identical rows) | `benchmark.coverage` reported `Business Type` as never asked about |
 
 All three expectations were run on the warehouse; coverage problems 0 after the change; dropped measures are still covered (b-042, a-014, nine Policy Count questions). Holdout numbers from iteration 6 on are not strictly comparable with iterations 0-5.
+
+## Post-iteration-6 rewording (2026-12-14, owner decision; tuning only, expected SQL unchanged)
+
+| Id | Old question | New question | Ambiguity removed |
+| --- | --- | --- | --- |
+| a-044 | Which underwriters carry the most sum insured on satellites? | Rank all underwriters by the sum insured they carry on satellites, highest first. | "the most" read as top 1 (iterations 4 and 6) |
+| b-030 | Show the monthly renewal retention trend through 2025 | Show the monthly renewal retention trend for each month of 2025 | "through 2025" read as up to the end of 2025 (iteration 6) |
+| x-035 | Give me one view per line with gross written premium, number of claims and number of submissions received. | Give me one row per line of business with gross written premium, number of claims and number of submissions received. | "view" read as metric view (failed twice in round 2, including iteration 6) |
+
+Agents deployed (version 11). Spot-check eval `01f1f7b8db651ea9b36c016c17640a51` (these three only, not part of the curve): all GOOD. a-044 returned all 8 underwriters in order, b-030 the 12 months of 2025, x-035 one row per line. The full 148-question curve still ends at iteration 6 (113/116, 28/32); a full re-run would measure the reworded set.

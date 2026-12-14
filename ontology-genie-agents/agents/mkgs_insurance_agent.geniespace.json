@@ -165,7 +165,7 @@
         ],
         "id": "0fda5653bbaf5dfbb84cf50da39a20f7",
         "question": [
-          "Show the monthly renewal retention trend through 2025"
+          "Show the monthly renewal retention trend for each month of 2025"
         ]
       },
       {
@@ -1507,7 +1507,7 @@
         ],
         "id": "976ea76cebb952838d58990d145dabe0",
         "question": [
-          "Which underwriters carry the most sum insured on satellites?"
+          "Rank all underwriters by the sum insured they carry on satellites, highest first."
         ]
       },
       {
@@ -1524,7 +1524,7 @@
         ],
         "id": "997c55e778c15a158fa3571def25bd9b",
         "question": [
-          "Give me one view per line with gross written premium, number of claims and number of submissions received."
+          "Give me one row per line of business with gross written premium, number of claims and number of submissions received."
         ]
       },
       {

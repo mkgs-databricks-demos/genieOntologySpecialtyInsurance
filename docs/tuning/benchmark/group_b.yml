@@ -219,7 +219,7 @@
     GROUP BY ALL ORDER BY `Writing Entity`
   tags: [type:ratio, view:mv_mkgs_insurance_renewals, measure:Premium Retention Rate, measure:Renewal Retention Rate, dimension:Writing Entity]
 - id: b-030
-  question: "Show the monthly renewal retention trend through 2025"
+  question: "Show the monthly renewal retention trend for each month of 2025"
   expected_sql: |
     SELECT `Renewal Month`, MEASURE(`Renewal Retention Rate`) AS renewal_retention_rate
     FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_renewals

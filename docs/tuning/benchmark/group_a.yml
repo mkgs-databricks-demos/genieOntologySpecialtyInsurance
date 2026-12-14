@@ -340,7 +340,7 @@
     GROUP BY ALL ORDER BY `Underwriting Year`
   tags: [type:time, view:mv_mkgs_insurance_exposure, measure:Total Sum Insured, dimension:Underwriting Year]
 - id: a-044
-  question: "Which underwriters carry the most sum insured on satellites?"
+  question: "Rank all underwriters by the sum insured they carry on satellites, highest first."
   expected_sql: |
     SELECT `Underwriter`, MEASURE(`Total Sum Insured`) AS total_sum_insured
     FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_exposure

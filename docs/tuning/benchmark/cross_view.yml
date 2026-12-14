@@ -242,7 +242,7 @@
     SELECT sub_line, hit_ratio, avg_gwp FROM a FULL OUTER JOIN b USING (sub_line) ORDER BY hit_ratio DESC
   tags: ['type:cross_view', 'view:mv_mkgs_insurance_submissions', 'view:mv_mkgs_insurance_premium', 'measure:mv_mkgs_insurance_submissions.Hit Ratio', 'dimension:mv_mkgs_insurance_submissions.Sub Line', 'measure:mv_mkgs_insurance_premium.Average Gross Written Premium', 'dimension:mv_mkgs_insurance_premium.Sub Line']
 - id: x-035
-  question: Give me one view per line with gross written premium, number of claims and number of submissions received.
+  question: Give me one row per line of business with gross written premium, number of claims and number of submissions received.
   expected_sql: |-
     WITH a AS (SELECT `Line of Business` AS lob, MEASURE(`Gross Written Premium`) AS gwp FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_premium GROUP BY ALL),
     b AS (SELECT `Line of Business` AS lob, MEASURE(`Claim Count`) AS claims FROM ${target_catalog}.${target_schema}.mv_mkgs_insurance_claims GROUP BY ALL),

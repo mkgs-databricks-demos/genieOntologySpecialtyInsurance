@@ -32,6 +32,6 @@ Tuning has stayed between 112 and 115 of 116 since iteration 2. Since iteration 
 ## Not done / next
 
 * Owner decision on acceptance (`owner_acceptance.md`, owner-written).
-* Optional rewording of a-044, b-030, x-035 (and holdout b-047) as owner benchmark decisions.
+* a-044, b-030, x-035 reworded after iteration 6 (owner decision; expected SQL unchanged). Spot-check eval `01f1f7b8db651ea9b36c016c17640a51`: all three GOOD. See `../benchmark_fixes.md`. Holdout b-047 has the same "the most" wording and is left to the owner.
 * Re-run the report simulation on the final space; update the domain description accuracy.
 * SDK follow-ups 13-14 in `docs/sessions/2026-12-12_build-2-reset.md` (scale check never fires; expectation lint).
